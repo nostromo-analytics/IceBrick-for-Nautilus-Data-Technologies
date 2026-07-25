@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nostromo analysis for Nautilus - Kansas City</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-zoom/2.0.1/chartjs-plugin-zoom.min.js" crossorigin="anonymous"></script>
+<style>
+:root,:root[data-theme="dark"]{
+  --bg:#0d1217; --panel:#151d25; --panel2:#1b2630; --line:#293744;
+  --text:#e8eef4; --muted:#8a9aa8; --faint:#5d6e7c;
+  --water:#2dd4bf; --water-dim:#155e57;
+  --today:#f5a623; --today-dim:#6b4a13;
+  --chiller:#ef6b6b; --dry:#3a4a58;
+  --savings-bg:linear-gradient(160deg,#13231f,#151d25 60%);
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --disp:'Space Grotesk',system-ui,sans-serif;
+  --sans:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+}
+:root[data-theme="light"]{
+  --bg:#f4f7f9; --panel:#ffffff; --panel2:#eef2f5; --line:#dbe3ea;
+  --text:#15232f; --muted:#566876; --faint:#8a9aa8;
+  --water:#0d9488; --water-dim:#d2efeb;
+  --today:#b9760f; --today-dim:#f7e7c9;
+  --chiller:#d64545; --dry:#aebcc7;
+  --savings-bg:#eafaf7;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);
+  font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;
+  transition:background .25s ease,color .25s ease}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 22px 60px}
+.htop{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:10px}
+.themebtn{flex:none;background:var(--panel2);color:var(--muted);border:1px solid var(--line);
+  border-radius:8px;padding:8px 12px;font-family:var(--mono);font-size:12px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.themebtn:hover{border-color:var(--water);color:var(--text)}
+.themebtn svg{display:block}
+.hctrls{display:flex;align-items:center;gap:10px;flex:none}
+.htop .units{flex:none}
+.htop .units button{flex:0 0 auto;padding:8px 12px;white-space:nowrap}
+@media(max-width:620px){.htop{flex-direction:column}.hctrls{align-self:flex-start}}
+
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:24px}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--water);margin:0 0 8px}
+h1{font-family:var(--disp);font-weight:700;font-size:30px;margin:0 0 2px;letter-spacing:-.01em}
+.subtitle{font-family:var(--disp);font-size:16px;font-weight:500;color:var(--water);margin:0 0 8px}
+.sub{color:var(--muted);max-width:760px;margin:0}
+.sub b{color:var(--text);font-weight:500}
+
+.layout{display:grid;grid-template-columns:300px 1fr;gap:22px;align-items:start}
+@media(max-width:880px){.layout{grid-template-columns:1fr}}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.panel h2{font-family:var(--disp);font-size:13px;font-weight:500;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--muted);margin:0 0 16px;padding-bottom:10px;
+  border-bottom:1px solid var(--line)}
+
+.ctrl{margin-bottom:16px}
+.ctrl:last-child{margin-bottom:0}
+.ctrl label{display:flex;justify-content:space-between;align-items:baseline;
+  font-size:12.5px;color:var(--muted);margin-bottom:7px}
+.ctrl label .val{font-family:var(--mono);font-size:13px;color:var(--text);
+  background:var(--panel2);padding:1px 8px;border-radius:5px;border:1px solid var(--line)}
+.ctrl .val.hl{color:var(--water);border-color:var(--water-dim)}
+select,input[type=range]{width:100%}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--line);
+  border-radius:7px;padding:9px 10px;font-family:var(--sans);font-size:13.5px;cursor:pointer}
+select:focus,input:focus{outline:2px solid var(--water-dim);outline-offset:1px}
+input[type=range]{-webkit-appearance:none;appearance:none;height:4px;border-radius:3px;
+  background:var(--line);cursor:pointer;margin:4px 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;
+  border-radius:50%;background:var(--water);border:2px solid var(--bg);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;
+  background:var(--water);border:2px solid var(--bg);cursor:pointer}
+.divider{height:1px;background:var(--line);margin:18px 0}
+.units{display:flex;gap:0;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.units button{flex:1;background:var(--panel2);color:var(--muted);border:none;
+  padding:7px;font-family:var(--mono);font-size:12px;cursor:pointer}
+.units button.on{background:var(--water-dim);color:var(--water)}
+
+/* KPI hero */
+.hero{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.hero.hero4{grid-template-columns:repeat(4,1fr)}
+.hero4 .k-label{min-height:3.2em;display:flex;align-items:flex-start}
+@media(max-width:1020px){.hero.hero4{grid-template-columns:1fr 1fr}}
+@media(max-width:680px){.hero,.hero.hero4{grid-template-columns:1fr}}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;position:relative;overflow:hidden}
+.kpi.savings{border-color:var(--water-dim);background:var(--savings-bg)}
+.kpi .k-label{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.kpi .k-num{font-family:var(--mono);font-weight:600;font-size:26px;line-height:1.1;letter-spacing:-.01em}
+.kpi .k-unit{font-size:13px;color:var(--muted);font-weight:400}
+.kpi .k-sub{font-size:12px;color:var(--faint);margin-top:6px;font-family:var(--mono)}
+.kpi.savings .k-num{color:var(--water)}
+.tag{display:inline-block;font-family:var(--mono);font-size:10.5px;padding:1px 7px;border-radius:4px;margin-bottom:8px}
+.tag.today{background:var(--today-dim);color:var(--today)}
+.tag.ice{background:var(--water-dim);color:var(--water)}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+@media(max-width:680px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative;height:230px;margin-top:4px}
+.chartbox.tall{height:440px}
+.chartbox.c87{height:300px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend .lgi{cursor:pointer;user-select:none}
+.legend .lgi:hover{color:var(--text)}
+.legend .lgi.off{opacity:.4;text-decoration:line-through}
+.swatch{width:11px;height:11px;border-radius:3px;display:inline-block}
+
+.note{font-size:12px;color:var(--faint);line-height:1.6;margin-top:6px}
+.note b{color:var(--muted);font-weight:500}
+.statline{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12.5px;
+  padding:6px 0;border-bottom:1px dashed var(--line)}
+.statline:last-child{border-bottom:none}
+.statline .a{color:var(--today)}.statline .b{color:var(--water)}
+.k-num .a{color:var(--today)}.k-num .b{color:var(--water)}
+.hubtag{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.topbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:20px}
+@media(max-width:900px){.topbar{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.topbar{grid-template-columns:1fr}}
+.topbar .ctrl{margin-bottom:0}
+.topnote{grid-column:1/-1;display:flex;gap:8px 22px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+.topnote .hl-note{color:var(--water)}
+.c87h{font-family:var(--disp);font-size:13px;font-weight:500;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+/* landing chooser */
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:26px}
+@media(max-width:760px){.choices{grid-template-columns:1fr}}
+.choice{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px 24px;
+  cursor:pointer;position:relative;transition:border-color .15s ease,transform .15s ease}
+.choice:hover{border-color:var(--water);transform:translateY(-2px)}
+.choice h3{font-family:var(--disp);font-size:19px;margin:10px 0 8px;letter-spacing:-.01em}
+.choice p{color:var(--muted);font-size:13.5px;line-height:1.65;margin:0 0 14px}
+.ch-num{font-family:var(--mono);font-size:12px;color:var(--water);background:var(--water-dim);
+  display:inline-block;padding:2px 9px;border-radius:5px}
+.golink{font-family:var(--mono);font-size:12.5px;color:var(--water)}
+/* IceBrick logo — grey ramp, light letters first, dark on top; inverts in dark mode */
+.ib1{fill:#c9c9c9}.ib2{fill:#b2b2b2}.ib3{fill:#9b9b9b}.ib4{fill:#848484}
+.ib5{fill:#666666}.ib6{fill:#4d4d4d}.ib7{fill:#303030}.ib8{fill:#0d0d0d}
+:root[data-theme="dark"] .ib1{fill:#3f4a55}:root[data-theme="dark"] .ib2{fill:#55626e}
+:root[data-theme="dark"] .ib3{fill:#6b7a87}:root[data-theme="dark"] .ib4{fill:#82919e}
+:root[data-theme="dark"] .ib5{fill:#9aa9b5}:root[data-theme="dark"] .ib6{fill:#b4c2cd}
+:root[data-theme="dark"] .ib7{fill:#cfdae3}:root[data-theme="dark"] .ib8{fill:#eef4f9}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="nautlogo" viewBox="0 0 320 92">
+  <rect width="320" height="92" rx="10" fill="#232631"/>
+  <g transform="translate(47,46)" fill="none" stroke="#ffffff" stroke-width="8.5" stroke-linecap="round">
+    <path d="M 0 -28 Q -13 -14 -5 -5" transform="rotate(0)"/>
+    <path d="M 0 -28 Q -13 -14 -5 -5" transform="rotate(45)"/>
+    <path d="M 0 -28 Q -13 -14 -5 -5" transform="rotate(90)"/>
+    <path d="M 0 -28 Q -13 -14 -5 -5" transform="rotate(135)"/>
+    <path d="M 0 -28 Q -13 -14 -5 -5" transform="rotate(180)"/>
+    <path d="M 0 -28 Q -13 -14 -5 -5" transform="rotate(225)"/>
+    <path d="M 0 -28 Q -13 -14 -5 -5" transform="rotate(270)"/>
+    <path d="M 0 -28 Q -13 -14 -5 -5" transform="rotate(315)"/>
+  </g>
+  <text x="95" y="48" font-family="'Space Grotesk',Arial,Helvetica,sans-serif" font-weight="700"
+    font-size="31" letter-spacing="1.5" fill="#ffffff">NAUTILUS</text>
+  <text x="272" y="28" font-family="'Space Grotesk',Arial,sans-serif" font-weight="500"
+    font-size="12" fill="#ffffff">®</text>
+  <text x="96" y="70" font-family="'Space Grotesk',Arial,Helvetica,sans-serif" font-weight="500"
+    font-size="12.5" letter-spacing="4.6" fill="#ffffff">DATA TECHNOLOGIES</text>
+</symbol>
+<symbol id="nostlogo" viewBox="0 0 540 120">
+  <g fill="#b23a2c">
+    <path d="M34 100 L42 44 L54 60 L61 16 L67 34 L74 22 L86 52 L93 38 L102 68 L108 100 Z"/>
+    <path d="M12 62 L23 50 L28 100 L10 100 Z"/>
+  </g>
+  <text x="132" y="80" font-family="'Space Grotesk',Arial,Helvetica,sans-serif" font-weight="600"
+    font-size="52" letter-spacing="7" fill="var(--text)">NOSTROMO</text>
+</symbol>
+<symbol id="icelogo" viewBox="0 0 545 132">
+  <g font-family="'Arial Black','Arial Bold',Arial,Helvetica,sans-serif" font-weight="900" font-size="118">
+    <text x="4"   y="112" class="ib ib1">I</text>
+    <text x="36"  y="112" class="ib ib2">C</text>
+    <text x="100" y="112" class="ib ib3">E</text>
+    <text x="160" y="112" class="ib ib4">B</text>
+    <text x="228" y="112" class="ib ib5">R</text>
+    <text x="296" y="112" class="ib ib6">I</text>
+    <text x="318" y="112" class="ib ib7">C</text>
+    <text x="390" y="112" class="ib ib8">K</text>
+  </g>
+  <text x="508" y="28" font-family="Arial,Helvetica,sans-serif" font-weight="400" font-size="28" class="ib ib8">®</text>
+</symbol></defs></svg>
+<div class="wrap">
+
+<!-- ===================== LANDING — choose a functionality ===================== -->
+<div id="view_landing">
+  <header style="border-bottom:none;margin-bottom:0">
+    <svg viewBox="0 0 600 132" style="height:52px;width:236px;display:block;margin-bottom:16px"><use href="#icelogo"/></svg>
+    <p class="eyebrow">Nostromo Energy · cold thermal storage</p>
+    <h1>Nostromo analysis for Nautilus - Kansas City</h1>
+    <div class="subtitle">IT nameplate 13 MW · Kansas City · supply temperatures selectable in each analysis</div>
+    <p class="sub">Choose a functionality to explore. Both run on the same Kansas City 8,760-hour weather and plant model.</p>
+  </header>
+  <div class="choices">
+    <div class="choice" id="go_pue">
+      <span class="ch-num">FUNCTIONALITY 1</span>
+      <h3>IceBrick for PUE optimization</h3>
+      <p>Charge the cold storage from 23:00 until 10:00 — while the ambient is cool and the chiller lift is small —
+      then discharge it until 23:00, shaving the compressor peaks to one flat daily level so total facility
+      consumption stays flat.
+      Derived benefits: lower design-day peak PUE, smaller grid draw, unlocked IT capacity, and compressor energy
+      shifted to cheap, efficient night hours.</p>
+      <span class="golink">Open analysis →</span>
+    </div>
+    <div class="choice" id="go_atm">
+      <span class="ch-num">FUNCTIONALITY 2</span>
+      <h3>Advanced Thermal Management for heat spikes</h3>
+      <p>CDU-level buffering of slow thermal spikes permits a +1…+5 °C warmer facility-water supply — shrinking chiller
+      hours, water draw and peak PUE across all three cooling cascades. Full 8,760-hour analysis with the N20 design day.</p>
+      <span class="golink">Open analysis →</span>
+    </div>
+  </div>
+  <div style="display:flex;justify-content:center;align-items:center;gap:12px;margin-top:38px;border-top:1px solid var(--line);padding-top:22px">
+    <span class="hubtag">Prepared for</span>
+    <svg viewBox="0 0 320 92" style="height:46px;width:160px;display:block"><use href="#nautlogo"/></svg>
+  </div>
+</div>
+
+<!-- ===================== FUNCTIONALITY 2 — Advanced Thermal Management ===================== -->
+<div id="view_atm" style="display:none">
+<header>
+  <div class="htop">
+    <div>
+      <p class="eyebrow">Nostromo Energy · functionality 2 · <span style="color:var(--today)">with / without Advanced Thermal Spikes Management</span></p>
+      <h1>Advanced Thermal Management for heat spikes</h1>
+      <div class="subtitle">Nautilus — Kansas City · IceBrick at the CDU level · IT nameplate 13 MW</div>
+    </div>
+    <div class="hctrls">
+      <svg viewBox="0 0 600 132" style="height:32px;width:145px;display:block"><use href="#icelogo"/></svg>
+      <button class="themebtn backbtn">← Choose functionality</button>
+      <div class="units" id="units">
+        <button data-u="metric" class="on">Metric</button>
+        <button data-u="us">Imperial</button>
+      </div>
+      <button id="theme" class="themebtn" aria-label="Toggle light or dark theme">Dark</button>
+    </div>
+  </div>
+  <p class="sub">Hour-by-hour (<b>8,760</b>) analysis of cooling water and power for <b>Nautilus — Kansas City</b>,
+  IT nameplate <b>13&nbsp;MW</b>. Facility water supply (FWS) and CDU approach are <b>selectable below</b>.
+  Two scenarios: <b>without</b> and <b>with IceBrick</b> (Advanced Thermal Spikes Management). With
+  IceBrick, CDU-level buffering of slow thermal spikes permits a <b>warmer facility-water supply</b> — choose the uplift
+  (+1 to +5&nbsp;°C) with the slider above the results — shrinking both the hours spent on the water/chiller stages and
+  the resource each burns. Pick your cascade there too; the 8,760-hour power chart further down follows the selected cascade.</p>
+</header>
+
+<!-- SELECTION BAR -->
+<div class="panel topbar">
+  <div class="ctrl">
+    <label for="cascade">Cooling cascade</label>
+    <select id="cascade">
+      <option value="1" selected>1 · True waterless</option>
+      <option value="2">2 · Semi-waterless</option>
+      <option value="3">3 · Open circuit</option>
+    </select>
+  </div>
+  <div class="ctrl">
+    <label for="it">IT nameplate</label>
+    <select id="it">
+      <option value="13" selected>13 MW</option>
+    </select>
+  </div>
+  <div class="ctrl">
+    <label for="hub">Location</label>
+    <select id="hub"></select>
+  </div>
+  <div class="ctrl">
+    <label for="fws">Water supply from facility (FWS) <span class="val hl" id="fws_v">38.0 °C</span></label>
+    <input type="range" id="fws" min="30" max="45" step="0.5" value="38">
+  </div>
+  <div class="ctrl">
+    <label for="cduap">CDU approach <span class="val" id="cduap_v">2.0 K</span></label>
+    <input type="range" id="cduap" min="1" max="5" step="0.5" value="2">
+  </div>
+  <div class="ctrl">
+    <label for="uplift">IceBrick FWS uplift <span class="val hl" id="uplift_v">+5.0 °C</span></label>
+    <input type="range" id="uplift" min="1" max="5" step="0.5" value="5">
+  </div>
+  <div class="topnote">
+    <span class="hubtag" id="cascadetag"></span>
+    <span class="hubtag" id="hubtag"></span>
+    <span class="hubtag" id="cdutag"></span>
+    <span class="hubtag hl-note" id="upliftnote">With IceBrick (Advanced Thermal Spikes Management): same plant at a warmer FWS</span>
+  </div>
+</div>
+<!-- RESULTS -->
+<main>
+    <div id="errbar" style="display:none;background:var(--panel);border:1px solid var(--chiller);color:var(--chiller);border-radius:10px;padding:12px 14px;margin-bottom:16px;font-family:var(--mono);font-size:12.5px;line-height:1.5"></div>
+    <div class="hero hero4">
+      <div class="kpi">
+        <div class="k-label">Annual average PUE · without → with IceBrick</div>
+        <div class="k-num"><span id="pue_a_t" class="a">—</span> → <span id="pue_a_i" class="b">—</span></div>
+        <div class="k-sub" id="pue_a_sub"></div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">N20 design-day peak PUE · without → with IceBrick</div>
+        <div class="k-num"><span id="pue_p_t" class="a">—</span> → <span id="pue_p_i" class="b">—</span></div>
+        <div class="k-sub" id="pue_p_sub"></div>
+      </div>
+      <div class="kpi savings">
+        <div class="k-label">Unlocked IT capacity</div>
+        <div class="k-num" id="unlock">—</div>
+        <div class="k-sub" id="unlock_sub"></div>
+      </div>
+      <div class="kpi savings">
+        <div class="k-label">Additional Unlocked IT for Colos</div>
+        <div class="k-num" id="colo">—</div>
+        <div class="k-sub" id="colo_sub"></div>
+      </div>
+    </div>
+    <div class="hero">
+      <div class="kpi">
+        <span class="tag today">WITHOUT ICEBRICK</span>
+        <div class="k-label">Annual cooling water</div>
+        <div class="k-num" id="hw_today">— <span class="k-unit"></span></div>
+        <div class="k-sub" id="hw_today_wue"></div>
+      </div>
+      <div class="kpi">
+        <span class="tag ice" id="icetag">WITH ICEBRICK +6 °C</span>
+        <div class="k-label">Annual cooling water</div>
+        <div class="k-num" id="hw_ice">— <span class="k-unit"></span></div>
+        <div class="k-sub" id="hw_ice_wue"></div>
+      </div>
+      <div class="kpi savings">
+        <div class="k-label">Water avoided / year</div>
+        <div class="k-num" id="hw_save">—</div>
+        <div class="k-sub" id="hw_save_sub"></div>
+      </div>
+    </div>
+
+    <div class="hero">
+      <div class="kpi">
+        <span class="tag today">WITHOUT ICEBRICK</span>
+        <div class="k-label">Mechanical cooling energy</div>
+        <div class="k-num" id="mc_today">— <span class="k-unit">MWh/yr</span></div>
+        <div class="k-sub" id="mc_today_sub"></div>
+      </div>
+      <div class="kpi savings">
+        <div class="k-label">Mechanical energy saved / year</div>
+        <div class="k-num" id="mc_ice">— <span class="k-unit">MWh/yr</span></div>
+        <div class="k-sub" id="mc_ice_sub"></div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">Facility power · N20 design day</div>
+        <div class="k-num" id="fac_pw">— <span class="k-unit">MW</span></div>
+        <div class="k-sub" id="fac_pw_sub"></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h2>Monthly water draw</h2>
+        <div class="chartbox"><canvas id="cMonthly"></canvas></div>
+        <div class="legend">
+          <span><i class="swatch" style="background:var(--today)"></i>Without IceBrick (baseline FWS)</span>
+          <span><i class="swatch" style="background:var(--water)"></i>With IceBrick (FWS +6 °C)</span>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Operating hours by mode</h2>
+        <div class="chartbox"><canvas id="cMode"></canvas></div>
+        <div class="legend">
+          <span><i class="swatch" style="background:var(--dry)"></i>Dry (free)</span>
+          <span><i class="swatch" style="background:var(--water)"></i>Water stage (adiabatic / tower)</span>
+          <span><i class="swatch" style="background:var(--chiller)"></i>Chiller trim</span>
+        </div>
+        <div style="margin-top:12px">
+          <div class="statline"><span>water-stage hours</span><span><span class="a" id="ah_t"></span> → <span class="b" id="ah_i"></span></span></div>
+          <div class="statline"><span>chiller-trim hours</span><span><span class="a" id="ch_t"></span> → <span class="b" id="ch_i"></span></span></div>
+          <div class="statline"><span>peak DB · typical yr / N20</span><span id="peakdb"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h2>N20 design-day ambient — 24 h · hottest day in 20 years <span id="dd_tag" class="hubtag" style="text-transform:none;letter-spacing:0"></span></h2>
+        <div class="chartbox"><canvas id="cAmbient"></canvas></div>
+        <div class="legend">
+          <span><i class="swatch" style="background:var(--today)"></i>Dry-bulb</span>
+          <span><i class="swatch" style="background:var(--water)"></i>Wet-bulb</span>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Air-cooled chiller kW/ton — N20 design day</h2>
+        <div class="chartbox"><canvas id="cKwton"></canvas></div>
+        <div class="legend">
+          <span><i class="swatch" style="background:var(--today)"></i>Without IceBrick</span>
+          <span><i class="swatch" style="background:var(--water)"></i>With IceBrick</span>
+        </div>
+        <p class="note">kW/ton = 3.517 ÷ COP at each hour's ambient (lower = more efficient). On the adiabatic
+        chiller (cascade 2) the curve <b>drops</b> in the hot afternoon, when the &gt;30 °C condenser pre-cool kicks in.</p>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:18px">
+      <h2>Air-cooled chiller — trim stage (series, downstream of the coolers)</h2>
+      <div class="statline"><span>Required capacity @ design-day peak</span><span><span class="a" id="cap_t"></span> → <span class="b" id="cap_i"></span></span></div>
+      <div class="statline"><span>Annual chiller electricity</span><span><span class="a" id="ce_t"></span> → <span class="b" id="ce_i"></span></span></div>
+      <div class="statline"><span>Chiller-trim hours</span><span><span class="a" id="cth_t"></span> → <span class="b" id="cth_i"></span></span></div>
+      <p class="note">Air-cooled, so this stage adds <b>no water</b> — it trades the evaporation it avoids for compressor electricity.
+      It sits in series after the dry + adiabatic coolers and only trims the residual gap to FWS, so its load is the
+      shortfall fraction of the total heat. Capacity is sized to the peak (design-day) trim hour. A higher FWS (IceBrick)
+      shrinks both the capacity you must install and the energy it burns — often to zero in dry climates.</p>
+      <p class="note" style="margin-top:8px"><b>Fixed plant parameters</b> — dry-cooler approach 6&nbsp;°C · adiabatic effectiveness 80&nbsp;% ·
+      air ΔT across coil 12&nbsp;K · heat captured to FWS 90&nbsp;% · drift/makeup 1.15× · FWS loop ΔT 8&nbsp;°C ·
+      chiller 1.00&nbsp;kW/ton rated at 20&nbsp;K lift (COP-vs-lift modeled on the York YVFA VSD screw chiller).</p>
+    </div>
+
+    <div class="panel" style="margin-bottom:18px">
+      <h2>8,760-hour facility power — selected cascade <span class="hubtag" id="tag8760" style="text-transform:none;letter-spacing:0">Kansas City · IT 13 MW · FWS 38 °C</span></h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+        <p class="note" style="margin:0;max-width:620px">Stacked hourly electric power over the full year: <b>IT</b>, <b>ancillary</b>
+        (UPS · distribution · lighting), <b>CDU pumps</b>, <b>primary loop pumps</b>, <b>dry-cooler fans</b>, and the cascade's own equipment — air-cooled chillers (1),
+        adiabatic air-cooled chillers (2), cooling towers + chillers (3) — with the hourly ambient
+        <b>dry-bulb</b> and <b>wet-bulb</b> overlaid as lines on the right-hand temperature axis.
+        <b>Drag horizontally on any chart to zoom in · double-click to reset · Ctrl+wheel also zooms · Shift+drag pans ·
+        click a legend item to show / hide that data stream.</b></p>
+        <div class="units" id="sc8760" style="flex:none">
+          <button data-s="t" class="on" style="white-space:nowrap">Without IceBrick · FWS 38 °C</button>
+          <button data-s="i" id="btn_ib" style="white-space:nowrap">With IceBrick</button>
+        </div>
+      </div>
+      <div id="c87blk_1" style="margin-bottom:26px">
+        <div class="c87h">Cascade 1 · True waterless — dry coolers + air-cooled chillers</div>
+        <div class="chartbox c87"><canvas id="c8760_1"></canvas></div>
+        <div class="legend" id="lg8760_1"></div>
+        <p class="note" id="tot8760_1"></p>
+      </div>
+      <div id="c87blk_2" style="margin-bottom:26px">
+        <div class="c87h">Cascade 2 · Semi-waterless — dry coolers + adiabatic air-cooled chillers</div>
+        <div class="chartbox c87"><canvas id="c8760_2"></canvas></div>
+        <div class="legend" id="lg8760_2"></div>
+        <p class="note" id="tot8760_2"></p>
+      </div>
+      <div id="c87blk_3">
+        <div class="c87h">Cascade 3 · Open circuit — dry coolers + cooling towers + chillers</div>
+        <div class="chartbox c87"><canvas id="c8760_3"></canvas></div>
+        <div class="legend" id="lg8760_3"></div>
+        <p class="note" id="tot8760_3"></p>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:18px">
+      <h2>Sanity check — single-hour breakdown</h2>
+      <p class="note" style="margin-top:0">Pick any dry-bulb / wet-bulb pair and see exactly what <b>one hour</b> costs under the
+      <b id="sc_ctx"></b>. Supply temperature, DC size and location come from the selection above; plant parameters are fixed
+      at typical values (6&nbsp;°C dry-cooler approach, 80&nbsp;% adiabatic effectiveness, 8&nbsp;°C loop ΔT, 1.00&nbsp;kW/ton rated).</p>
+      <div class="grid2" style="margin-bottom:16px">
+        <div class="ctrl" style="margin-bottom:0">
+          <label for="scdb">Dry-bulb <span class="val" id="scdb_v">35 °C</span></label>
+          <input type="range" id="scdb" min="-10" max="52" step="1" value="35">
+        </div>
+        <div class="ctrl" style="margin-bottom:0">
+          <label for="scwb">Wet-bulb <span class="val" id="scwb_v">21 °C</span></label>
+          <input type="range" id="scwb" min="-15" max="40" step="1" value="21">
+        </div>
+      </div>
+      <div class="hero" style="margin-bottom:16px">
+        <div class="kpi"><div class="k-label">Mode this hour</div>
+          <div class="k-num" id="sc_mode" style="font-size:19px">—</div>
+          <div class="k-sub" id="sc_mode_sub"></div></div>
+        <div class="kpi"><div class="k-label">Water this hour</div>
+          <div class="k-num" id="sc_water">—</div>
+          <div class="k-sub" id="sc_water_sub"></div></div>
+        <div class="kpi"><div class="k-label">Cooling power this hour</div>
+          <div class="k-num" id="sc_power">—</div>
+          <div class="k-sub" id="sc_power_sub"></div></div>
+      </div>
+      <div id="sc_explain" class="note"
+        style="background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:15px 17px;line-height:1.75"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Method &amp; assumptions</h2>
+      <p class="note">
+      <b>Cooling logic (series, proportional).</b> Each hour the return water enters at FWS + loop ΔT and must leave at
+      FWS. The stages sit in series and each sheds a <i>band</i> of that ΔT, so water and compressor scale continuously with
+      weather rather than switching on in one lump. The dry cooler pulls the water down to about dry-bulb + approach (free);
+      the evaporative stage continues down toward wet-bulb + approach; the chiller trims whatever is still above FWS. Water
+      and chiller energy are charged only on the fraction of Q each stage actually handles. The cascade sets how the
+      hours the dry cooler can't cover are served: <b>(1) True waterless</b> — a plain air-cooled chiller (dry-bulb
+      condenser) trims them, no water. <b>(2) Semi-waterless</b> — an <i>adiabatic</i> air-cooled chiller: the chiller
+      still carries the same trim, but above 30 °C (86 °F) a wetted pad — installed on the <i>chiller</i>, not the dry
+      cooler — pre-cools its <i>condenser</i> air toward the
+      wet-bulb (effectiveness ε), cutting the lift so it runs far more efficiently on hot days; water ≈ 2.5 gal/ton-h
+      while spraying. <b>(3) Open circuit</b> — a cooling tower (2.9 gal per ton-hour) covers its evaporative band
+      whenever the wet-bulb allows, and a chiller trims the residual.<br><br>
+      <b>Water.</b> Evaporated water = Q<sub>rej</sub> × ΔT<sub>precool</sub> / (ΔT<sub>air-coil</sub> × h<sub>fg</sub>),
+      h<sub>fg</sub> = 2257 kJ/kg, times the drift/makeup factor. Q<sub>rej</sub> = IT load × heat-capture fraction.
+      WUE = annual water ÷ annual IT energy.<br><br>
+      <b>Energy &amp; PUE.</b> Mechanical (compressor) cooling energy is the hour-by-hour chiller electricity = trim load ÷ COP.
+      COP is <i>not</i> fixed: the rated 1.00 kW/ton sets the <b>rated</b> COP at a reference lift of 20 K, and each hour it is
+      scaled by 20 K ÷ (actual lift), where lift = (condenser air + 12 K condenser approach) − (FWS − 5 K evaporator
+      approach). The condenser air is the dry-bulb, except on the adiabatic chiller (cascade 2, above 30 °C) where it is
+      pre-cooled toward the wet-bulb by the effectiveness ε — sharply reducing the lift on hot days.
+      So a warmer FWS or cooler ambient raises COP, and a hot design day lowers it — which is why +6 °C of FWS cuts compressor
+      energy and pulls the peak PUE down — the more uplift, the bigger the cut. The COP-versus-lift behaviour is modeled on the <b>York (Johnson Controls) YVFA
+      variable-speed-drive screw chiller</b>. The two MWh indicators show it without IceBrick (baseline FWS) and with IceBrick (FWS +6 °C).<br><br>
+      <b>Unlocked IT capacity.</b> A site's grid/electrical service is sized to the design-day peak draw = IT × peak PUE.
+      At that hottest hour the chiller still carries the <i>full</i> trim — nothing is removed — but the warmer FWS raises
+      the evaporating temperature and so <b>cuts the compressor lift</b>, lifting COP and dropping the compressor's power
+      draw for the same duty. Holding the grid budget fixed, that reclaimed electrical capacity (net of the cooling the
+      new IT itself adds) becomes IT: IT<sub>new</sub> = IT × (peak PUE<sub>today</sub> ÷ peak PUE<sub>IceBrick</sub>). So
+      the lever is chiller <i>efficiency</i> from reduced lift — which is also why open-circuit sites with no design-day
+      compressor unlock nothing, and hot sites (where the chiller runs hardest) unlock the most. Instantaneous
+      facility PUE = (IT + compressor + heat-rejection parasitics + fixed overhead) ÷ IT, with heat-rejection fans/pumps
+      split as 1 % of Q<sub>rej</sub> dry-cooler fans + 1 % primary FWS-loop circulation pumps (plus the stage extras on the
+      adiabatic / tower modes), CDU pumps at 0.8 % of IT, and a fixed 0.10 non-cooling overhead
+      (UPS, distribution, lighting). The headline <b>annual average PUE</b> is total facility energy ÷ IT energy over all
+      8,760 hours; the sub-line <b>peak PUE</b> is that same ratio evaluated at the hottest (max dry-bulb) hour — the design
+      condition where the chiller works hardest. A warmer FWS lowers the <i>annual</i> average mainly by shrinking the trim
+      across the milder hours, but lowers the <i>peak</i> by cutting the compressor's lift — at the design day the trim is
+      still full, it just runs at a higher COP.<br><br>
+      <b>Weather.</b> Hourly dry-bulb and dewpoint are synthesized from monthly climate normals (mean, daily range,
+      mean dewpoint) with a seeded diurnal + synoptic model; wet-bulb via the Stull approximation. This is a deterministic
+      <i>screening</i> generator — for a bankable number, swap in real TMY3 / AMY 8760 files per site.
+      <b>N20 design day:</b> all design-day (peak) metrics — peak PUE, facility power, unlocked IT and chiller capacity —
+      are evaluated on the hottest day found across <b>20 seeded synthetic years</b> of the same climate normals
+      (≈ a 20-year return-period extreme), while annual sums (energy, water, WUE, average PUE) use the typical year. The IceBrick case
+      models only the selected FWS uplift (+1…+5 °C slider) enabled by buffering slow thermal transients; it does not yet credit CDU-side
+      effects, which would add to the savings.
+      </p>
+    </div>
+  </main>
+  <div style="display:flex;justify-content:center;align-items:center;gap:12px;margin-top:38px;border-top:1px solid var(--line);padding-top:22px">
+    <span class="hubtag">Prepared for</span>
+    <svg viewBox="0 0 320 92" style="height:46px;width:160px;display:block"><use href="#nautlogo"/></svg>
+  </div>
+</div><!-- /view_atm -->
+
+<!-- ===================== FUNCTIONALITY 1 — IceBrick for PUE optimization ===================== -->
+<div id="view_pue" style="display:none">
+<header>
+  <div class="htop">
+    <div>
+      <p class="eyebrow">Nostromo Energy · functionality 1 · <span style="color:var(--today)">charge at night · discharge through the day</span></p>
+      <h1>IceBrick for PUE optimization</h1>
+      <div class="subtitle">Nautilus — Kansas City · night charging levels the facility load · IT nameplate 13 MW</div>
+    </div>
+    <div class="hctrls">
+      <svg viewBox="0 0 600 132" style="height:32px;width:145px;display:block"><use href="#icelogo"/></svg>
+      <button class="themebtn backbtn">← Choose functionality</button>
+      <div class="units" id="units2">
+        <button data-u="metric" class="on">Metric</button>
+        <button data-u="us">Imperial</button>
+      </div>
+      <button id="theme2" class="themebtn" aria-label="Toggle light or dark theme">Dark</button>
+    </div>
+  </div>
+  <p class="sub">The IceBrick tank is <b>charged from 23:00 until 10:00</b> (capped at half the chiller capacity), while
+  the ambient is cool and the chiller lift is small, and <b>only then discharged (10:00–23:00), shaving the compressor
+  peaks</b>. Charging and discharging are solved to <b>one flat level per day</b>, so total facility consumption is as
+  flat as the windows allow. Same
+  Kansas City 8,760-hour model, IT <b>13&nbsp;MW</b>; FWS and CDU approach <b>selectable below</b>. Design-day metrics
+  use the <b>N20</b> design day (hottest of 20 synthesized years, 2006–2025).</p>
+</header>
+
+<div class="panel topbar" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+  <div class="ctrl">
+    <label for="pcascade">Cooling cascade</label>
+    <select id="pcascade">
+      <option value="1" selected>1 · True waterless</option>
+      <option value="2">2 · Semi-waterless</option>
+      <option value="3">3 · Open circuit</option>
+    </select>
+  </div>
+  <div class="ctrl">
+    <label for="pfws">Water supply from facility (FWS) <span class="val hl" id="pfws_v">38.0 °C</span></label>
+    <input type="range" id="pfws" min="30" max="45" step="0.5" value="38">
+  </div>
+  <div class="ctrl">
+    <label for="pcduap">CDU approach <span class="val" id="pcduap_v">2.0 K</span></label>
+    <input type="range" id="pcduap" min="1" max="5" step="0.5" value="2">
+  </div>
+  <div class="ctrl">
+    <label>Fixed storage parameters</label>
+    <div class="hubtag" style="padding-top:8px">charge 23:00–10:00 (capped at half chiller capacity) · discharge only 10:00–23:00 · charge fills the night valleys, discharge shaves the day peaks to one flat level · round-trip loss 8 % · charging evaporator 5 K below FWS</div>
+  </div>
+</div>
+
+<main>
+  <div class="hero hero4">
+    <div class="kpi">
+      <div class="k-label">N20 design-day peak PUE · without → with IceBrick</div>
+      <div class="k-num"><span id="q_pue_t" class="a">—</span> → <span id="q_pue_i" class="b">—</span></div>
+      <div class="k-sub" id="q_pue_sub"></div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Annual peak PUE (typical year) · without → with IceBrick</div>
+      <div class="k-num"><span id="q_apue_t" class="a">—</span> → <span id="q_apue_i" class="b">—</span></div>
+      <div class="k-sub" id="q_apue_sub"></div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Facility power · N20 design day</div>
+      <div class="k-num"><span id="q_fac_t" class="a">—</span> → <span id="q_fac_i" class="b">—</span></div>
+      <div class="k-sub" id="q_fac_sub"></div>
+    </div>
+    <div class="kpi savings">
+      <div class="k-label">Unlocked IT capacity</div>
+      <div class="k-num" id="q_unlock">—</div>
+      <div class="k-sub" id="q_unlock_sub"></div>
+    </div>
+  </div>
+  <div class="hero hero4">
+    <div class="kpi">
+      <div class="k-label">Max facility demand (typical year) · without → with IceBrick</div>
+      <div class="k-num" style="font-size:22px"><span id="q_mfac_t" class="a">—</span> → <span id="q_mfac_i" class="b">—</span></div>
+      <div class="k-sub" id="q_mfac_sub"></div>
+    </div>
+    <div class="kpi savings">
+      <div class="k-label">Daytime compressor energy eliminated</div>
+      <div class="k-num" id="q_elim">—</div>
+      <div class="k-sub" id="q_elim_sub"></div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Night charging electricity</div>
+      <div class="k-num" id="q_chg">—</div>
+      <div class="k-sub" id="q_chg_sub"></div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">IceBrick storage required</div>
+      <div class="k-num" id="q_stor">—</div>
+      <div class="k-sub" id="q_stor_sub"></div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-bottom:18px">
+    <h2>N20 design day — from 19:00 the day before <span class="hubtag" id="q_dd_tag" style="text-transform:none;letter-spacing:0"></span></h2>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:6px">
+      <div class="units" id="qdmode" style="flex:none">
+        <button data-m="cool" class="on" style="white-space:nowrap">Cooling demand only</button>
+        <button data-m="fac" style="white-space:nowrap">Full facility</button>
+      </div>
+    </div>
+    <div class="chartbox" style="height:300px"><canvas id="qDay"></canvas></div>
+    <div class="legend">
+      <span><i class="swatch" style="background:var(--chiller)"></i>With IceBrick</span>
+      <span><i class="swatch" style="background:var(--text)"></i>Chillers capacity before IceBrick (dashed)</span>
+      <span><i class="swatch" style="background:#3b82f6"></i>IceBrick charging</span>
+      <span><i class="swatch" style="background:#7dd3fc"></i>IceBrick discharging (compressor avoided)</span>
+      <span><i class="swatch" style="background:var(--today)"></i>Dry-bulb (right axis)</span>
+    </div>
+    <p class="note">Opens on <b>cooling demand only</b> — the y-axis carries just the electric draw of the chillers and
+    the IceBrick, so the story is unmissable: the dashed baseline compressor tracks the afternoon heat, while with
+    IceBrick the dark-blue charging block fills the night valleys up to the day's flat level and the light-blue
+    discharge shaves the compressor down to that same level from 10:00 to 23:00.
+    Switch to <b>Full facility</b> to see the same day including IT, ancillary and parasitics. The window opens at
+    19:00 the evening before, so the 23:00 charging start is visible.</p>
+  </div>
+
+  <div class="panel" style="margin-bottom:18px">
+    <h2>8,760-hour facility power <span class="hubtag" style="text-transform:none;letter-spacing:0">drag to zoom · double-click to reset</span></h2>
+    <div style="margin-bottom:24px">
+      <div class="c87h">Without IceBrick</div>
+      <div class="chartbox c87"><canvas id="qYr1"></canvas></div>
+      <div class="legend">
+        <span><i class="swatch" style="background:var(--chiller)"></i>Facility total</span>
+        <span><i class="swatch" style="background:var(--text)"></i>Mechanical cooling (chillers)</span>
+        <span><i class="swatch" style="background:var(--today)"></i>Dry-bulb (right axis)</span>
+      </div>
+    </div>
+    <div>
+      <div class="c87h">With IceBrick — half-capacity night charging, flat profile</div>
+      <div class="chartbox c87"><canvas id="qYr2"></canvas></div>
+      <div class="legend">
+        <span><i class="swatch" style="background:var(--chiller)"></i>Facility total</span>
+        <span><i class="swatch" style="background:var(--text)"></i>Mechanical cooling (chillers, incl. charging)</span>
+        <span><i class="swatch" style="background:#3b82f6"></i>IceBrick charging</span>
+        <span><i class="swatch" style="background:#7dd3fc"></i>IceBrick discharging (compressor avoided)</span>
+        <span><i class="swatch" style="background:var(--today)"></i>Dry-bulb (right axis)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-bottom:18px">
+    <h2>Monthly — daytime compressor avoided vs night charging</h2>
+    <div class="chartbox"><canvas id="qMonth"></canvas></div>
+    <div class="legend">
+      <span><i class="swatch" style="background:#7dd3fc"></i>Daytime compressor MWh avoided (discharge)</span>
+      <span><i class="swatch" style="background:#3b82f6"></i>Night charging MWh (incl. 8 % loss, deeper evap)</span>
+    </div>
+    <p class="note" id="q_month_note"></p>
+  </div>
+
+  <div class="panel">
+    <h2>Method — night charging model</h2>
+    <p class="note">
+    Each day a <b>single flat target level</b> for the cooling electric draw is solved by two-sided water-filling:
+    in the charge window (23:00–10:00) the IceBrick charges just enough in each hour to bring the combined
+    chiller-trim + charging draw <i>up</i> to the level — concentrating in the coolest, lowest-load hours, capped at
+    half the chiller's design capacity — and in the discharge window (10:00–23:00) the storage shaves the compressor
+    peaks <i>down</i> to the same level. The level is chosen so the energy banked (× 1.08 round-trip loss) exactly
+    covers the energy shaved, which makes the facility profile the flattest the windows and cap allow. Charging COP is
+    evaluated at each hour's ambient with an evaporating temperature 5 K below the normal FWS evap point (colder
+    storage medium); charge-window trim hours (rare at FWS 38 °C) are still served directly by the chiller.
+    Heat-rejection fans, pumps and the fixed overhead are unchanged. Design-day KPIs are evaluated at the N20 peak hour;
+    with IceBrick that hour carries only the flat-level compressor. Unlocked IT uses the same
+    grid-budget identity as functionality 2: IT<sub>new</sub> = IT × (peak PUE<sub>without</sub> ÷ peak PUE<sub>with</sub>).
+    Storage size is the largest daily charge requirement across the typical year and the N20 day. This is a screening
+    model — it does not yet optimize the charge window, partial-storage strategies, or price-driven dispatch.</p>
+  </div>
+</main>
+  <div style="display:flex;justify-content:center;align-items:center;gap:12px;margin-top:38px;border-top:1px solid var(--line);padding-top:22px">
+    <span class="hubtag">Prepared for</span>
+    <svg viewBox="0 0 320 92" style="height:46px;width:160px;display:block"><use href="#nautlogo"/></svg>
+  </div>
+</div><!-- /view_pue -->
+<script>
+// ---------- climate normals: monthly mean DB (°C), daily range (°C), mean dewpoint (°C) ----------
+const HUBS = {
+ mci:{name:"Kansas City",seed:16,clim:"Humid continental · hot humid summers, cold winters",
+   T:[-1,1,7,13,19,24,27,26,21,14,6,0],R:[10,10,11,12,11,11,11,11,11,11,10,10],Td:[-6,-4,0,5,12,17,19,18,13,6,0,-5]}
+};
+// ---------- cooling cascade definitions ----------
+const CASCADES={
+ 1:{name:"True waterless",
+    desc:"Dry coolers → mechanical cooling using air-cooled chillers. Zero water — the chiller trims every hour the dry cooler can't make FWS."},
+ 2:{name:"Semi-waterless",
+    desc:"Dry coolers → adiabatic air-cooled chillers: above 30 °C (86 °F) a wetted pad on the chiller pre-cools its condenser air toward the wet-bulb, cutting compressor lift and boosting COP on hot days. ~2.5 gal per ton-hour when spraying."},
+ 3:{name:"Open circuit",
+    desc:"Dry coolers → cooling towers → air-cooled chillers. Towers cover the evaporative band at 2.9 gal per ton-hour; chillers trim when the wet-bulb is too high for FWS + approach."}
+};
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const DIM=[31,28,31,30,31,31,30,31,30,31,30,31]; // (Jul/Aug both 31; harmless approx)
+const DIMc=[31,28,31,30,31,30,31,31,30,31,30,31];
+
+// ---------- psychrometrics ----------
+const esat=T=>6.112*Math.exp(17.62*T/(243.12+T));
+const RHfromTd=(T,Td)=>Math.min(100,Math.max(1,100*esat(Td)/esat(T)));
+function wetBulb(T,RH){const rh=Math.max(5,Math.min(99,RH));
+  return T*Math.atan(0.151977*Math.sqrt(rh+8.313659))+Math.atan(T+rh)-Math.atan(rh-1.676331)
+    +0.00391838*Math.pow(rh,1.5)*Math.atan(0.023101*rh)-4.686035;}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(r){let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+
+// build & cache 8760 (DB, WB) per hub
+const WX={};
+function genYear(h,y){                              // one seeded synthetic year (y = year index, 0 = typical year)
+  const r=mulberry32(((h.seed+y*7919)*2654435761)>>>0),hrs=[];
+  let peak=-99, peakHour=null, peakIdx=0;
+  for(let m=0;m<12;m++)for(let d=0;d<DIMc[m];d++){
+    const off=gauss(r)*3.2, offTd=off*0.6+gauss(r)*1.5;
+    for(let hh=0;hh<24;hh++){
+      const shape=Math.cos(2*Math.PI*(hh-16)/24);
+      let T=h.T[m]+(h.R[m]/2)*shape+off+gauss(r)*0.6;
+      let Td=h.Td[m]+offTd+gauss(r)*0.5; if(Td>T-0.5)Td=T-0.5;
+      const WB=wetBulb(T,RHfromTd(T,Td));
+      const rec={T,WB,m,hh}; hrs.push(rec); if(T>peak){peak=T; peakHour=rec; peakIdx=hrs.length-1;}
+    }
+  }
+  return {hrs,peak,peakHour,peakIdx};
+}
+const N20_YEARS=20;
+function years20(key){                              // the 20-year synthetic record, generated once and cached
+  const ck='y20:'+key; if(WX[ck])return WX[ck];
+  const out=[]; for(let y=0;y<N20_YEARS;y++) out.push(genYear(HUBS[key],y));
+  return WX[ck]=out;
+}
+function weather(key){                              // the TYPICAL year (median-peak of the 20) — all 8,760-hr annual sums
+  if(WX[key])return WX[key];
+  const g=[...years20(key)].sort((a,b)=>a.peak-b.peak)[Math.floor(N20_YEARS/2)];
+  const d0=g.peakIdx-(g.peakIdx%24);                // first hour of the design day (the hottest day)
+  const designDay=g.hrs.slice(d0,d0+24);            // its 24 hourly {T,WB,m,hh} records
+  return WX[key]={hrs:g.hrs,peak:g.peak,peakHour:g.peakHour,designDay};
+}
+function weatherN20(key){                           // N20 design day — hottest day across the 20 synthesized years
+  const ck='n20:'+key; if(WX[ck])return WX[ck];
+  let best=null,by=0;
+  years20(key).forEach((g,y)=>{if(!best||g.peak>best.peak){best=g;by=y;}});
+  const d0=best.peakIdx-(best.peakIdx%24);
+  const m=best.peakHour.m, day=Math.floor((d0-MSTART[m])/24)+1;   // exact calendar date of the design day
+  const yearCal=N20_YEAR0+by+1;                                    // synthetic year index mapped to a calendar year
+  return WX[ck]={peak:best.peak,peakHour:best.peakHour,designDay:best.hrs.slice(d0,d0+24),
+    dayExt:best.hrs.slice(Math.max(0,d0-5),d0+24),                 // from 19:00 the day before → end of design day
+    year:by+1,yearCal,day,dateStr:`${MONTHS[m]} ${day}, ${yearCal}`};
+}
+const N20_YEAR0=2005;             // 20-year synthetic record labeled 2006–2025
+
+const HFG=2257;
+const TON_KW=3.51685;         // 1 refrigeration ton = 3.51685 kW
+const GAL_L=3.785411784;      // 1 US gallon = 3.785411784 litres
+const FOG_C=30;               // 30 °C (86 °F) — adiabatic pad trigger on the chiller condenser (cascade 2)
+const FOG_RATE=2.5;           // gal per ton-hour rejected while fogging
+const TWR_RATE=2.9;           // gal per ton-hour rejected in an open-circuit tower
+// heat-rejection parasitics (fans + pumps) as a fraction of rejected heat Q, by mode:
+const AUX_DRY=0.010;          // dry-cooler FANS, fraction of rejected heat Q
+const PUMP_PRI=0.010;         // primary FWS-loop circulation pumps, fraction of Q — run whenever the plant does
+const PUMP_CDU=0.008;         // CDU pumps (secondary / TCS loop), fraction of IT — constant
+const AUX_WET=0.030, AUX_TWR=0.045; // stage references (fog / tower)
+const OH_FIX=0.10;            // fixed non-cooling overhead (UPS + distribution + lighting), fraction of IT
+// Air-cooled chiller efficiency is NOT constant — it depends on the temperature lift it pumps against.
+// A warmer FWS (higher evaporator temp) or a cooler ambient (lower condenser temp) shrinks the lift and
+// raises COP; a hot design day widens it and craters COP. This is why +5 °C of FWS lowers compressor energy.
+const COND_APPR=12;          // condensing temp above dry-bulb (air-cooled condenser), K
+const EVAP_APPR=5;           // evaporating temp below FWS, K
+const LIFT_REF=20;           // reference lift at which the kW/ton rating holds (~35 °C ambient, 32 °C FWS)
+function copAt(o,FWS,p){
+  const rated=TON_KW/p.kwton;                              // COP implied by the kW/ton slider (at reference lift)
+  let condAir=o.T;                                         // air-cooled condenser normally sees the dry-bulb...
+  if((p.cascade||3)===2 && o.T>FOG_C)                      // ...but an ADIABATIC chiller pre-cools it above 95 °F,
+    condAir=o.T-p.eps*(o.T-o.WB);                          //   pulling condenser air toward wet-bulb by ε (effectiveness)
+  const lift=Math.max(4,(condAir+COND_APPR)-(FWS-EVAP_APPR)); // condenser-to-evaporator lift, K (lower condAir → less lift)
+  return rated*LIFT_REF/lift;                              // Carnot-like: COP scales inversely with lift
+}
+// ---------- per-hour load allocation (differential, in series) ----------
+// The return water enters at FWS + loopΔT and must leave at FWS. Each stage sheds a BAND of that
+// loop ΔT: the dry cooler cools down to (dry-bulb + approach); the evaporative stage (tower or spray)
+// continues down to (wet-bulb + approach); the chiller trims whatever remains down to FWS. We return
+// the FRACTION of the loop ΔT — hence of the heat Q — handled by each stage, so water and compressor
+// scale continuously with weather instead of switching on in one lump.
+function split(o,FWS,p){
+  const casc=p.cascade||3, dt=p.loopdt, top=FWS+dt;
+  const dryLeave=Math.min(top, Math.max(FWS, o.T+p.appr));   // dry cooler can reach ~ dry-bulb + approach
+  const fDry=(top-dryLeave)/dt;                              // free sensible band
+  let fWet=0, fChill=0;
+  if(casc===1||casc===2){                                   // dry cooler + air-cooled chiller.
+    fChill=(dryLeave-FWS)/dt;                               // chiller trims the whole gap (cascade 2 just runs it more
+  } else {                                                  //   efficiently via condenser pre-cooling — see copAt).
+    const wetLeave=Math.min(dryLeave, Math.max(FWS, o.WB+p.appr)); // open circuit — tower down to wet-bulb+approach
+    fWet=(dryLeave-wetLeave)/dt; fChill=(wetLeave-FWS)/dt;
+  }
+  return {fDry,fWet,fChill};
+}
+const WET_RATE=p=>((p.cascade||3)===2?FOG_RATE:TWR_RATE);   // gal/ton-h of the evaporative stage
+// electric power (kW ≡ kWh for 1 h) drawn by the cooling plant for one weather hour
+function coolElec(o,FWS,p){
+  const Q=p.IT_kW*p.hc, COP=copAt(o,FWS,p), s=split(o,FWS,p);
+  const auxExtra=((p.cascade||3)===3?0.025:0.010);          // extra fans/pumps when a wet/chiller stage runs
+  const aux=Q*(AUX_DRY+PUMP_PRI+auxExtra*Math.min(1,s.fWet+s.fChill))+p.IT_kW*PUMP_CDU;
+  return {chiller:Q*s.fChill/COP, aux, split:s};
+}
+// litres of water evaporated for one weather hour
+function waterLitres(o,FWS,p){
+  const casc=p.cascade||3;
+  if(casc===1) return 0;                                         // true waterless — never
+  const tonh=(p.IT_kW*p.hc)/TON_KW, s=split(o,FWS,p);
+  if(casc===2)                                                   // adiabatic condenser pre-cool: only >95 °F,
+    return o.T>FOG_C ? FOG_RATE*tonh*s.fChill*GAL_L : 0;         //   charged on the chiller load it is cooling
+  return TWR_RATE*tonh*s.fWet*GAL_L;                             // open-circuit tower: on its evaporative band
+}
+// facility PUE for a single hour = (IT + cooling elec + fixed overhead) / IT
+function pueAt(o,FWS,p){ const c=coolElec(o,FWS,p);
+  return 1 + OH_FIX + (c.chiller+c.aux)/p.IT_kW; }
+
+function simulate(key,FWS,p){
+  const {hrs}=weather(key), Q=p.IT_kW*p.hc;
+  let dry=0,adia=0,chil=0,water=0,chillPeak=0,chillEnergy=0,auxEnergy=0;
+  const monthly=new Array(12).fill(0);
+  for(const o of hrs){
+    const s=split(o,FWS,p), ce=coolElec(o,FWS,p), w=waterLitres(o,FWS,p);
+    water+=w; monthly[o.m]+=w;
+    chillEnergy+=ce.chiller; auxEnergy+=ce.aux;
+    const load=Q*s.fChill; if(load>chillPeak)chillPeak=load;   // peak compressor thermal (design condition)
+    // classify the hour: dry / water-stage / chiller. For cascade 2, a chiller hour that runs the adiabatic
+    // condenser pre-cool (>95 °F) counts as the water stage; a plain dry-condenser chiller hour is "chiller".
+    if(s.fChill>1e-6){ if((p.cascade||3)===2 && o.T>FOG_C) adia++; else chil++; }
+    else if(s.fWet>1e-6) adia++; else dry++;
+  }
+  const itEnergy=p.IT_kW*8760;
+  const pueAnnual=1+OH_FIX+(chillEnergy+auxEnergy)/itEnergy;   // (IT + cooling + fixed overhead) ÷ IT, year avg
+  return {dry,adia,chil,water,monthly,WUE:water/itEnergy,chillPeak,chillEnergy,auxEnergy,pueAnnual};
+}
+
+// ---------- UI state ----------
+const S={units:'metric',theme:'dark'};
+// fixed plant parameters (previously sliders) — typical values
+const FIX={appr:6, eps:0.80, dta:12, hc:0.90, drift:1.15, loopdt:8, kwton:1.00};
+// IceBrick FWS uplift is user-selectable (slider, +1…+5 °C in 0.5 °C steps)
+const $=id=>document.getElementById(id);
+function showErr(msg){const e=$('errbar'); if(!e)return; e.style.display='block';
+  e.textContent='Chart library issue: '+msg+'. The KPI numbers above are still live — the charts need Chart.js to load (check the network/CDN).';}
+window.addEventListener('error',ev=>{showErr((ev.error&&ev.error.message)||ev.message||'unknown script error');});
+function themeColors(){
+  const L=S.theme==='light';
+  return {grid:L?'#e1e8ee':'#293744', tick:L?'#566876':'#8a9aa8', text:L?'#15232f':'#e8eef4',
+    today:L?'#e6982b':'#f5a623', water:L?'#14b8a6':'#2dd4bf',
+    chiller:L?'#e05656':'#ef6b6b', dry:L?'#b3c0cb':'#3a4a58', ttbg:L?'#ffffff':'#0d1217'};
+}
+const ICON={
+  dark:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+  light:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></svg>'
+};
+function applyTheme(t){
+  S.theme=t;
+  document.documentElement.setAttribute('data-theme',t);
+  for(const id of ['theme','theme2']){const b=$(id);
+    if(b)b.innerHTML=ICON[t]+'<span>'+(t==='dark'?'Dark':'Light')+'</span>';}
+  update();
+}
+function readParams(){return{
+  IT_kW:+$('it').value*1000, appr:FIX.appr, eps:FIX.eps,
+  dta:FIX.dta, hc:FIX.hc, drift:FIX.drift,
+  FWS:+$('fws').value, cduap:+$('cduap').value, up:+$('uplift').value, loopdt:FIX.loopdt, kwton:FIX.kwton,
+  cascade:+$('cascade').value
+};}
+
+// unit formatting — full numbers, thousands-separated, no k/M abbreviation
+const NF=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
+function vol(litres){
+  if(S.units==='us'){const g=litres*0.264172; return {n:g,u:'gal',s:NF.format(Math.round(g))};}
+  const t=litres/1000; return {n:t,u:'metric tons',s:NF.format(Math.round(t))}; // 1 m³ water ≈ 1 tonne
+}
+function wue(v){return S.units==='us'?{v:(v*0.264172).toFixed(4),u:'gal/kWh'}:{v:v.toFixed(3),u:'L/kWh'};}
+function tA(c){return S.units==='us'?Math.round(c*9/5+32)+' °F':c+' °C';}        // absolute temperature
+function tD(c,m){return S.units==='us'?Math.round(c*9/5)+' °F':c+' '+(m||'°C');} // temperature difference
+const fmtInt=x=>x.toLocaleString('en-US');
+const tA1=c=>S.units==='us'?((c*9/5+32).toFixed(1)+' °F'):(c.toFixed(1)+' °C');   // absolute temp, 1 decimal
+const tD1=c=>S.units==='us'?((c*9/5).toFixed(1)+' °F'):(c.toFixed(1)+' K');       // temp difference, 1 decimal
+// ---------- charts ----------
+let chM,chMode,chAmb,chKw,ch87={};
+const GRID='#293744',TICK='#8a9aa8';
+if(typeof Chart!=='undefined'){Chart.defaults.font.family="'IBM Plex Mono',monospace";
+Chart.defaults.font.size=11; Chart.defaults.color=TICK;}
+
+function initCharts(){
+  if(typeof Chart==='undefined'){showErr('Chart.js did not load (CDN blocked or offline)');return;}
+  try{
+  chM=new Chart($('cMonthly'),{type:'bar',data:{labels:MONTHS,datasets:[
+    {label:'Without IceBrick',data:[],backgroundColor:'#f5a623',borderRadius:3,categoryPercentage:.7,barPercentage:.9},
+    {label:'With IceBrick',data:[],backgroundColor:'#2dd4bf',borderRadius:3,categoryPercentage:.7,barPercentage:.9}]},
+    options:baseOpts(' ')});
+  chMode=new Chart($('cMode'),{type:'bar',data:{labels:['Without IceBrick','With IceBrick'],datasets:[
+    {label:'Dry',data:[],backgroundColor:'#3a4a58',borderRadius:2},
+    {label:'Water',data:[],backgroundColor:'#2dd4bf',borderRadius:2},
+    {label:'Chiller',data:[],backgroundColor:'#ef6b6b',borderRadius:2}]},
+    options:{...baseOpts('hours'),indexAxis:'y',scales:{
+      x:{stacked:true,grid:{color:GRID},ticks:{color:TICK,callback:v=>v/1000+'k'},max:8760,beginAtZero:true},
+      y:{stacked:true,grid:{display:false},ticks:{color:TICK}}}}});
+  const lineDS=(c)=>({data:[],borderColor:c,backgroundColor:'transparent',tension:.35,pointRadius:0,borderWidth:2});
+  chAmb=new Chart($('cAmbient'),{type:'line',data:{labels:[],datasets:[
+    {label:'Dry-bulb',...lineDS('#f5a623')},{label:'Wet-bulb',...lineDS('#2dd4bf')}]},options:lineOpts()});
+  chKw=new Chart($('cKwton'),{type:'line',data:{labels:[],datasets:[
+    {label:'Without IceBrick',...lineDS('#f5a623')},{label:'With IceBrick',...lineDS('#2dd4bf')}]},options:lineOpts()});
+  }catch(e){ showErr('chart init — '+(e.message||e)); chM=chMode=chAmb=chKw=null; }
+}
+function lineOpts(){return{responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{display:false},tooltip:{backgroundColor:'#0d1217',borderColor:GRID,borderWidth:1,
+    titleColor:'#e8eef4',bodyColor:'#e8eef4',padding:10,
+    callbacks:{label:c=>` ${c.dataset.label}: ${c.raw.toFixed(2)}`}}},
+  interaction:{intersect:false,mode:'index'},
+  scales:{x:{grid:{display:false},ticks:{color:TICK,maxRotation:0,autoSkip:true,maxTicksLimit:8}},
+    y:{grid:{color:GRID},ticks:{color:TICK},beginAtZero:false}}};}
+function baseOpts(unit){return{responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{display:false},tooltip:tooltipCfg(unit)},
+  scales:{x:{grid:{display:false},ticks:{color:TICK}},
+    y:{grid:{color:GRID},ticks:{color:TICK},beginAtZero:true}}};}
+function tooltipCfg(unit){return{backgroundColor:'#0d1217',borderColor:GRID,borderWidth:1,
+  titleColor:'#e8eef4',bodyColor:'#e8eef4',padding:10,
+  callbacks:{label:c=>{const v=c.raw; if(unit==='hours')return ` ${c.dataset.label}: ${fmtInt(Math.round(v))} h`;
+    const v2=Math.round(c.raw); return ` ${c.dataset.label}: ${v2.toLocaleString('en-US')}`;}}};}
+
+// ---------- 8,760-hour stacked power charts (one per cascade) ----------
+const CAT8760={1:['IT load','Ancillary (UPS · distribution · lighting)','CDU pumps','Primary loop pumps','Dry-cooler fans','Air-cooled chillers'],
+               2:['IT load','Ancillary (UPS · distribution · lighting)','CDU pumps','Primary loop pumps','Dry-cooler fans','Adiabatic chillers'],
+               3:['IT load','Ancillary (UPS · distribution · lighting)','CDU pumps','Primary loop pumps','Dry-cooler fans','Cooling towers','Air-cooled chillers']};
+let D8760=null, S8760='t';
+const MSTART=(()=>{const a=[];let h=0;for(let m=0;m<12;m++){a.push(h);h+=DIMc[m]*24;}return a;})();
+const mOf=h=>{let m=11;while(MSTART[m]>h)m--;return m;};
+function compute8760(){
+  const p=readParams(), hrs=weather('mci').hrs, Q=p.IT_kW*p.hc, itMW=p.IT_kW/1000, ohMW=OH_FIX*itMW;
+  const out={};
+  for(const casc of [1,2,3]){
+    out[casc]={};
+    for(const [tag,FWS] of [['t',p.FWS],['i',p.FWS+p.up]]){
+      const pc={...p,cascade:casc};
+      const cduMW=p.IT_kW*PUMP_CDU/1000, priMW=Q*PUMP_PRI/1000;   // constant pump loads
+      const it=[],anc=[],cdu=[],pri=[],dryF=[],twr=[],chl=[];
+      let eChl=0,eTwr=0,eDry=0,pkFac=0;
+      for(const o of hrs){
+        const s=split(o,FWS,pc), COP=copAt(o,FWS,pc);
+        const comp=Q*s.fChill/COP/1000;                                              // compressor MW
+        const dfan=Q*AUX_DRY/1000;                                                   // dry-cooler fans MW
+        const extra=Q*(casc===3?0.025:0.010)*Math.min(1,s.fWet+s.fChill)/1000;       // stage fans/pumps MW
+        const tw=casc===3?extra:0, ch=comp+(casc===3?0:extra);
+        it.push(itMW); anc.push(ohMW); cdu.push(cduMW); pri.push(priMW);
+        dryF.push(dfan); twr.push(tw); chl.push(ch);
+        eChl+=ch; eTwr+=tw; eDry+=dfan;
+        const fac=itMW+ohMW+cduMW+priMW+dfan+tw+ch; if(fac>pkFac)pkFac=fac;
+      }
+      out[casc][tag]={it,anc,cdu,pri,dryF,twr,chl,eChl,eTwr,eDry,pkFac,
+        itE:itMW*8760,ancE:ohMW*8760,cduE:cduMW*8760,priE:priMW*8760};
+    }
+  }
+  return out;
+}
+function colors8760(C){const L=S.theme==='light';
+  return {it:C.dry, anc:L?'#8a9aa8':'#5d6e7c', cdu:L?'#5a8f47':'#7fb069', pri:L?'#3e6f9e':'#5b8db8',
+          dry:C.water, twr:C.today, chl:C.chiller};}
+// drag-to-zoom (chartjs-plugin-zoom): drag = zoom x, ctrl+wheel = zoom, shift+drag = pan, dblclick = reset
+function zoomOpts(){return {
+  zoom:{drag:{enabled:true,backgroundColor:'rgba(45,212,191,.18)',borderColor:'rgba(45,212,191,.55)',borderWidth:1},
+        wheel:{enabled:true,modifierKey:'ctrl'},mode:'x'},
+  pan:{enabled:true,mode:'x',modifierKey:'shift'},
+  limits:{x:{min:'original',max:'original'}}};}
+function ttTitle87(its){if(!its.length)return '';const h=its[0].dataIndex,m=mOf(h),d=Math.floor((h-MSTART[m])/24)+1;
+  return `${MONTHS[m]} ${d} · ${h%24}:00`;}
+function init8760(){
+  if(typeof Chart==='undefined')return;
+  try{
+  D8760=compute8760(); D8760.up=readParams().up; D8760.fws=readParams().FWS;
+  const HRS=[...Array(8760).keys()];
+  const xTicks=()=>({grid:{display:false},ticks:{color:TICK,maxRotation:0,autoSkip:true,maxTicksLimit:13,
+      callback:v=>MONTHS[mOf(+v)]}});
+  for(const casc of [1,2,3]){
+    ch87[casc]=new Chart($('c8760_'+casc),{type:'line',data:{labels:HRS,datasets:[
+      ...CAT8760[casc].map((lb,i)=>({label:lb,data:[],borderWidth:0,pointRadius:0,fill:i===0?'origin':'-1',tension:0})),
+      // ambient overlay — lines on their own right-hand temperature axis, NOT part of the power stack.
+      // order:-1 makes them draw ON TOP of the opaque stacked fills (lower order = drawn last = front).
+      {label:'Dry-bulb',data:[],borderWidth:1.2,pointRadius:0,fill:false,tension:0,yAxisID:'y2',backgroundColor:'transparent',order:-1},
+      {label:'Wet-bulb',data:[],borderWidth:1.2,pointRadius:0,fill:false,tension:0,yAxisID:'y2',backgroundColor:'transparent',order:-1,borderDash:[4,3]}]},
+      options:{responsive:true,maintainAspectRatio:false,animation:false,normalized:true,
+        interaction:{intersect:false,mode:'index'},
+        plugins:{legend:{display:false},zoom:zoomOpts(),tooltip:{...tooltipCfg(),callbacks:{
+          title:ttTitle87,
+          label:c=>c.dataset.yAxisID==='y2'
+            ?` ${c.dataset.label}: ${c.raw.toFixed(1)} ${S.units==='us'?'°F':'°C'}`
+            :` ${c.dataset.label}: ${c.raw.toFixed(2)} MW`}}},
+        scales:{x:xTicks(),
+          y:{stacked:true,grid:{color:GRID},ticks:{color:TICK},beginAtZero:true,
+            title:{display:true,text:'MW electric',color:TICK}},
+          y2:{position:'right',grid:{display:false},ticks:{color:TICK},beginAtZero:false,
+            title:{display:true,text:'°C ambient',color:TICK}}}}});
+    $('c8760_'+casc).addEventListener('dblclick',()=>{const c=ch87[casc];c&&c.resetZoom&&c.resetZoom();});
+  }
+  fill8760();
+  }catch(e){ showErr('8760 charts — '+(e.message||e)); }
+}
+// ambient-overlay colors — ambient is always ORANGE (dry-bulb solid, wet-bulb a deeper orange)
+function ambColors(){return S.theme==='light'?{db:'#e6982b',wb:'#b45309'}:{db:'#f5a623',wb:'#fb923c'};}
+function fill8760(){
+  if(!ch87[1]||!D8760)return;
+  const C=themeColors(), K=colors8760(C), A=ambColors(), degF=S.units==='us';
+  const hrs=weather('mci').hrs;
+  const ambT=hrs.map(o=>degF?o.T*9/5+32:o.T), ambW=hrs.map(o=>degF?o.WB*9/5+32:o.WB);
+  for(const casc of [1,2,3]){
+    const d=D8760[casc][S8760], ch=ch87[casc];
+    const base=[[d.it,K.it],[d.anc,K.anc],[d.cdu,K.cdu],[d.pri,K.pri],[d.dryF,K.dry]];
+    const series=casc===3?[...base,[d.twr,K.twr],[d.chl,K.chl]]
+                         :[...base,[d.chl,K.chl]];
+    series.forEach(([arr,col],i)=>{const ds=ch.data.datasets[i];
+      ds.data=arr; ds.backgroundColor=col; ds.borderColor=col;});
+    const n=series.length;                       // ambient overlay — the last two datasets
+    ch.data.datasets[n].data=ambT;   ch.data.datasets[n].borderColor=A.db;
+    ch.data.datasets[n+1].data=ambW; ch.data.datasets[n+1].borderColor=A.wb;
+    ch.options.scales.y2.title.text=(degF?'°F':'°C')+' ambient';
+    ch.update();
+    // clickable legend — toggle any data stream on/off (visibility persists across refills)
+    const lg=$('lg8760_'+casc);
+    const items=[...CAT8760[casc].map((lb,i)=>({lb,col:series[i][1],i})),
+      {lb:'Dry-bulb (right axis)',col:A.db,i:n},{lb:'Wet-bulb (right axis)',col:A.wb,i:n+1}];
+    lg.innerHTML=items.map(o=>{
+      const off=ch.isDatasetVisible && !ch.isDatasetVisible(o.i);
+      return `<span class="lgi${off?' off':''}" data-i="${o.i}"><i class="swatch" style="background:${o.col}"></i>${o.lb}</span>`;
+    }).join('');
+    if(lg.querySelectorAll)lg.querySelectorAll('.lgi').forEach(sp=>sp.addEventListener('click',()=>{
+      const i=+sp.dataset.i, vis=ch.isDatasetVisible(i);
+      ch.setDatasetVisibility(i,!vis); ch.update(); sp.classList.toggle('off',vis);
+    }));
+    const f=x=>fmtInt(Math.round(x));
+    $('tot8760_'+casc).innerHTML=`<b>Annual:</b> IT ${f(d.itE)} MWh · ancillary ${f(d.ancE)} MWh · CDU pumps ${f(d.cduE)} MWh · primary loop pumps ${f(d.priE)} MWh · dry-cooler fans ${f(d.eDry)} MWh`+
+      (casc===3?` · cooling towers ${f(d.eTwr)} MWh`:'')+
+      ` · ${casc===2?'adiabatic':'air-cooled'} chillers ${f(d.eChl)} MWh · <b>peak facility ${d.pkFac.toFixed(1)} MW</b>`;
+  }
+}
+
+// ---------- sanity check: one-hour breakdown ----------
+function runSanity(){
+  if(!$('scdb'))return;
+  const p=readParams();
+  const T=+$('scdb').value; let WB=Math.min(+$('scwb').value, T);   // wet-bulb can't exceed dry-bulb
+  $('scdb_v').textContent=tA(T); $('scwb_v').textContent=tA(+$('scwb').value);
+  $('sc_ctx').textContent=CASCADES[p.cascade].name+' cascade · FWS '+tA(p.FWS)+' · '+$('it').value+' MW IT';
+  const o={T,WB,m:0};
+  const Q=p.IT_kW*p.hc, COP=copAt(o,p.FWS,p), tonh=Q/TON_KW;
+  const preCool=(p.cascade===2 && T>FOG_C);          // adiabatic condenser pre-cooling engaged (>95 °F)?
+  const condAir=preCool ? T-p.eps*(T-WB) : T;        // air the condenser actually sees
+  const lift=Math.max(4,(condAir+COND_APPR)-(p.FWS-EVAP_APPR));
+  const airNeeded=p.FWS-p.appr, top=p.FWS+p.loopdt;
+  const s=split(o,p.FWS,p);                          // {fDry,fWet,fChill} — fractions of the loop ΔT / of Q
+  const ce=coolElec(o,p.FWS,p);                      // {chiller,aux} kW = kWh for 1 h
+  const waterL=waterLitres(o,p.FWS,p);
+  const wetName=p.cascade===2?'adiabatic':'tower';   // name of the evaporative stage
+  // mode label from the deepest active stage
+  let mode,modeSub;
+  if(s.fChill>1e-6){
+    if(preCool){ mode = s.fDry>1e-6?'Dry + adiabatic chiller':'Adiabatic chiller';
+      modeSub=`condenser pre-cooled · ${Math.round(s.fChill*100)}% on compressor`; }
+    else if(s.fWet>1e-6){ mode=`Dry + ${wetName} + chiller`;
+      modeSub=`${Math.round(s.fChill*100)}% of load on the compressor`; }
+    else { mode = s.fDry>1e-6?'Dry + chiller':'Chiller only';
+      modeSub=`${Math.round(s.fChill*100)}% of load on the compressor`; } }
+  else if(s.fWet>1e-6){ mode=`Dry + ${wetName}`; modeSub=`${Math.round(s.fWet*100)}% of load evaporative`; }
+  else { mode='Dry (free)'; modeSub='dry cooler covers the whole load'; }
+  const itkWh=p.IT_kW, ohkWh=OH_FIX*p.IT_kW, coolkWh=ce.chiller+ce.aux;
+  const facility=itkWh+coolkWh+ohkWh, pue=facility/itkWh;
+  const load=ce.chiller*COP;                          // kW thermal trimmed by the compressor
+  // --- KPI cards ---
+  const wu=S.units==='us'?{n:Math.round(waterL*0.264172),u:'gal'}:{n:Math.round(waterL),u:'L'};
+  $('sc_mode').textContent=mode; $('sc_mode_sub').textContent=modeSub;
+  $('sc_water').innerHTML=`${NF.format(wu.n)} <span class="k-unit">${wu.u}</span>`;
+  const waterTonh=(p.cascade===2?s.fChill:s.fWet)*tonh;
+  $('sc_water_sub').textContent=waterL>0?`${WET_RATE(p)} gal/ton-h × ${waterTonh.toFixed(0)} of ${NF.format(Math.round(tonh))} ton-h`:'no water used';
+  $('sc_power').innerHTML=`${NF.format(Math.round(coolkWh))} <span class="k-unit">kWh</span>`;
+  $('sc_power_sub').textContent=`compressor ${NF.format(Math.round(ce.chiller))} + aux ${NF.format(Math.round(ce.aux))} kWh · PUE ${pue.toFixed(2)}`;
+  // --- detailed explanation ---
+  const galTxt=`${NF.format(Math.round(waterL*0.264172))} gal (${NF.format(Math.round(waterL))} L)`;
+  const pctDry=Math.round(s.fDry*100), pctWet=Math.round(s.fWet*100), pctCh=Math.round(s.fChill*100);
+  const L=[];
+  L.push(`<b>1 · The load is a temperature ladder.</b> Return water comes back at FWS + loop ΔT = ${tA(p.FWS)} + ${tD(p.loopdt)} = <b>${tA(top)}</b> and must leave at FWS = <b>${tA(p.FWS)}</b>. Each stage sheds a <i>slice</i> of that ${tD(p.loopdt)} drop, so cost scales with the slice — not all-or-nothing.`);
+  L.push(`<b>2 · Dry cooler.</b> It pulls the water down to about dry-bulb + approach = ${tA(T)} + ${tD(p.appr)} = <b>${tA(T+p.appr)}</b>. ${T+p.appr<=p.FWS
+      ? `That is already at/below FWS, so the dry cooler handles the <b>whole</b> load — free.`
+      : `That covers the top <b>${pctDry}%</b> of the ladder for free; <b>${100-pctDry}%</b> of the heat is still above FWS.`}`);
+  L.push(`<b>3 · Heat to reject.</b> Q = ${$('it').value} MW × ${Math.round(p.hc*100)}% heat-capture = <b>${NF.format(Math.round(Q))} kW</b> ≈ <b>${NF.format(Math.round(tonh))} ton-hours</b> this hour. Each 1% of the ladder ≈ ${NF.format(Math.round(tonh/100))} ton-h.`);
+  // water step
+  if(p.cascade===1){
+    L.push(`<b>4 · Water — none.</b> <i>True waterless</i> is a plain air-cooled chiller (dry condenser), so water = <b>0 ${wu.u}</b> whatever the weather.`);
+  } else if(p.cascade===2){
+    L.push(preCool
+      ? `<b>4 · Adiabatic condenser pre-cool.</b> Dry-bulb ${tA(T)} is above the ${tA(FOG_C)} trigger, so the wetted pad on the chiller sprays and evaporatively cools its <i>condenser</i> air toward the wet-bulb. Water = ${WET_RATE(p)} gal/ton-h on the ${(s.fChill*tonh).toFixed(0)} ton-h the chiller rejects = <b>${galTxt}</b>. It doesn't make FWS — it makes the compressor efficient (step 5).`
+      : `<b>4 · Adiabatic pre-cool — off.</b> Dry-bulb ${tA(T)} is below the ${tA(FOG_C)} trigger, so no spray → <b>0 ${wu.u}</b>; the chiller runs with a dry (dry-bulb) condenser.`);
+  } else if(s.fWet<=1e-6){
+    L.push(`<b>4 · Evaporative stage.</b> The ${wetName} could cool to wet-bulb + approach = ${tA(WB+p.appr)}, which is at/below what the dry cooler already delivered — so it does no work here and uses <b>0 ${wu.u}</b>.`);
+  } else {
+    L.push(`<b>4 · Evaporative stage (${wetName}).</b> It carries the water on down toward wet-bulb + approach = <b>${tA(WB+p.appr)}</b> — the middle <b>${pctWet}%</b> slice of the ladder. Water is charged on <i>that slice only</i>: ${WET_RATE(p)} gal/ton-h × ${(s.fWet*tonh).toFixed(0)} ton-h = <b>${galTxt}</b>.`);
+  }
+  // compressor step
+  if(s.fChill>1e-6){
+    const condTxt = preCool
+      ? `Its condenser air is pre-cooled from ${tA(T)} down to about <b>${tA(Math.round(condAir))}</b> (toward the ${tA(WB)} wet-bulb at ε=${Math.round(p.eps*100)}%), so the lift is only <b>${tD(Math.round(lift),'K')}</b>`
+      : `It pumps against a lift of (dry-bulb + ${COND_APPR} K) − (FWS − ${EVAP_APPR} K) = <b>${tD(Math.round(lift),'K')}</b>`;
+    L.push(`<b>5 · Compressor.</b> The bottom <b>${pctCh}%</b> slice (still above FWS) is trimmed mechanically. ${condTxt}, giving COP <b>${COP.toFixed(2)}</b> (vs ${(TON_KW/p.kwton).toFixed(2)} rated at ${LIFT_REF} K). Load ${NF.format(Math.round(load))} kW ÷ COP = <b>${NF.format(Math.round(ce.chiller))} kWh</b> electric.${preCool?' Without the pre-cool it would fight the full '+tA(T)+' dry-bulb.':' A warmer FWS shrinks the lift, so it would draw less.'}`);
+  } else {
+    L.push(`<b>5 · Compressor.</b> Nothing left below FWS → <b>0 kWh</b>.`);
+  }
+  L.push(`<b>6 · Fans, pumps &amp; overhead.</b> Heat-rejection parasitics draw ${(ce.aux/Q*100).toFixed(1)}% of Q = <b>${NF.format(Math.round(ce.aux))} kWh</b>. With IT ${NF.format(Math.round(itkWh))} kWh + fixed overhead ${NF.format(Math.round(ohkWh))} kWh (10% of IT), facility draw = <b>${NF.format(Math.round(facility))} kWh</b> → instantaneous <b>PUE ${pue.toFixed(3)}</b>.`);
+  $('sc_explain').innerHTML=L.join('<br>');
+}
+// ---------- main update ----------
+function update(){
+  const p=readParams();
+  const key=$('hub').value;
+  $('hubtag').textContent=HUBS[key].clim;
+  $('cascadetag').textContent=CASCADES[p.cascade].name+' — '+CASCADES[p.cascade].desc;
+  $('icetag').textContent='WITH ICEBRICK +'+tD(p.up);
+  // sliders — dynamic labels + recompute the 8,760-hr series when FWS or uplift changes
+  $('uplift_v').textContent='+'+tD1(p.up).replace(' K',' °C').replace(' °F',' °F');
+  $('fws_v').textContent=tA1(p.FWS);
+  $('cduap_v').textContent=tD1(p.cduap);
+  $('cdutag').textContent=`Water supply from facility ${tA1(p.FWS)} · CDU approach ${tD1(p.cduap)} → supply from CDU ${tA1(p.FWS+p.cduap)}`;
+  $('upliftnote').textContent=`With IceBrick (Advanced Thermal Spikes Management): same plant at FWS +${tD1(p.up)} = ${tA1(p.FWS+p.up)}`;
+  $('tag8760').textContent=`Kansas City · IT 13 MW · FWS ${tA1(p.FWS)} (${tA1(p.FWS+p.up)} with IceBrick)`;
+  $('btn_ib').textContent=`With IceBrick · FWS ${tA1(p.FWS+p.up)}`;
+  if(D8760 && (D8760.up!==p.up||D8760.fws!==p.FWS)){ D8760=compute8760(); D8760.up=p.up; D8760.fws=p.FWS; }
+
+  const today=simulate(key,p.FWS,p);
+  const ice=simulate(key,p.FWS+p.up,p);
+
+  // hero KPIs (never depend on Chart.js)
+  const vt=vol(today.water), vi=vol(ice.water), save=today.water-ice.water, vs=vol(save);
+  const pct=today.water>0?100*save/today.water:0;
+  const wt=wue(today.WUE), wi=wue(ice.WUE), wd=wue(today.WUE-ice.WUE);
+  $('hw_today').innerHTML=`${vt.s} <span class="k-unit">${vt.u}</span>`;
+  $('hw_ice').innerHTML=`${vi.s} <span class="k-unit">${vi.u}</span>`;
+  $('hw_today_wue').textContent=`WUE ${wt.v} ${wt.u}`;
+  $('hw_ice_wue').textContent=`WUE ${wi.v} ${wi.u}`;
+  $('hw_save').innerHTML=`${vs.s} <span class="k-unit">${vs.u}</span>`;
+  const homes=Math.round((save/1000)/300);
+  $('hw_save_sub').textContent=`${pct.toFixed(0)}% lower · ΔWUE ${wd.v} ${wd.u}${homes>0?` · ≈ ${fmtInt(homes)} homes/yr`:''}`;
+
+  // stats
+  $('ah_t').textContent=fmtInt(today.adia)+' h'; $('ah_i').textContent=fmtInt(ice.adia)+' h';
+  $('ch_t').textContent=fmtInt(today.chil)+' h'; $('ch_i').textContent=fmtInt(ice.chil)+' h';
+  const n20=weatherN20(key), pk=weather(key).peak;
+  const fT=c=>S.units==='us'?(c*9/5+32).toFixed(1)+' °F':c.toFixed(1)+' °C';
+  $('peakdb').textContent=fT(pk)+' / '+fT(n20.peak);
+
+  // air-cooled chiller (trim) — capacity in kW(metric)/RT(imperial), energy in MWh
+  const capStr=kw=>{ if(S.units==='us'){const rt=kw/3.51685; return rt>=1000?(rt/1000).toFixed(2)+' k RT':Math.round(rt)+' RT';}
+    return kw>=1000?(kw/1000).toFixed(2)+' MW':Math.round(kw)+' kW'; };
+  // capacity is sized to the worst hour of the TYPICAL year or the N20 design day, whichever is higher
+  const Qd=p.IT_kW*p.hc;
+  const capT=Math.max(today.chillPeak, Qd*split(n20.peakHour,p.FWS,p).fChill);
+  const capI=Math.max(ice.chillPeak, Qd*split(n20.peakHour,p.FWS+p.up,p).fChill);
+  $('cap_t').textContent=capStr(capT);
+  $('cap_i').textContent=capStr(capI);
+  $('ce_t').textContent=fmtInt(Math.round(today.chillEnergy/1000))+' MWh';
+  $('ce_i').textContent=fmtInt(Math.round(ice.chillEnergy/1000))+' MWh';
+  $('cth_t').textContent=fmtInt(today.chil)+' h';
+  $('cth_i').textContent=fmtInt(ice.chil)+' h';
+
+  // mechanical (compressor) cooling energy — today, and the MWh saved by the IceBrick uplift
+  const mcT=Math.round(today.chillEnergy/1000), mcI=Math.round(ice.chillEnergy/1000), mcSaved=mcT-mcI;
+  $('mc_today').innerHTML=`${fmtInt(mcT)} <span class="k-unit">MWh/yr</span>`;
+  $('mc_ice').innerHTML=`${fmtInt(mcSaved)} <span class="k-unit">MWh/yr</span>`;
+  const capStr2=kw=> S.units==='us'?(kw/3.51685>=1000?(kw/3516.85).toFixed(2)+' k RT':Math.round(kw/3.51685)+' RT')
+                                   :(kw>=1000?(kw/1000).toFixed(2)+' MW':Math.round(kw)+' kW');
+  $('mc_today_sub').textContent=`compressor · N20 peak ${capStr2(capT)}`;
+  const mcPct=mcT>0?Math.round(100*mcSaved/mcT):0;
+  $('mc_ice_sub').textContent = mcT===0 ? 'no mechanical cooling'
+      : `${mcPct}% lower · with IceBrick ${fmtInt(mcI)} MWh/yr`;
+  const ph=n20.peakHour;   // N20 design-day peak hour — hottest hour across 20 synthesized years
+  const pkT=pueAt(ph,p.FWS,p), pkI=pueAt(ph,p.FWS+p.up,p);
+  // annual average PUE (8,760-hr) — today vs IceBrick
+  $('pue_a_t').textContent=today.pueAnnual.toFixed(3);
+  $('pue_a_i').textContent=ice.pueAnnual.toFixed(3);
+  $('pue_a_sub').textContent=`8,760-hr average · Δ ${(today.pueAnnual-ice.pueAnnual).toFixed(3)}`;
+  // design-day (peak) PUE — evaluated at the hottest hour of the year
+  $('pue_p_t').textContent=pkT.toFixed(3);
+  $('pue_p_i').textContent=pkI.toFixed(3);
+  $('pue_p_sub').textContent=`N20 design day ${n20.dateStr}, yr ${n20.year}/20 · ${tA(Math.round(ph.T))} · WB ${tA(Math.round(ph.WB))}`;
+  // Facility power at the design day = IT power × peak PUE — the number the grid connection is sized to
+  const itMW=+$('it').value, facT=itMW*pkT, facI=itMW*pkI;
+  $('fac_pw').innerHTML=`${facT.toFixed(1)} <span class="k-unit">MW</span>`;
+  $('fac_pw_sub').textContent=`IT ${itMW} MW × peak PUE ${pkT.toFixed(2)} · → ${facI.toFixed(1)} MW with IceBrick`;
+  // Unlocked IT capacity — the grid is sized to the design-day peak draw. At that hottest hour the chiller still
+  // carries the FULL trim; the warmer FWS doesn't remove it, it cuts the compressor LIFT so the same trim runs at a
+  // higher COP and draws less power. That reclaimed electrical capacity (net of the cooling the added IT needs) is IT:
+  //   IT_new = IT × peakPUE_today ÷ peakPUE_ice.
+  const copPkT=copAt(ph,p.FWS,p), copPkI=copAt(ph,p.FWS+p.up,p);
+  const chPkT=coolElec(ph,p.FWS,p).chiller;                 // compressor kW at the design-day peak (today)
+  const unlockFrac=pkT/pkI-1, unlockMW=(+$('it').value)*unlockFrac;
+  $('unlock').innerHTML=`+${unlockMW.toFixed(2)} <span class="k-unit">MW IT</span>`;
+  $('unlock_sub').textContent = chPkT>1e-6
+    ? `chiller COP ${copPkT.toFixed(2)} → ${copPkI.toFixed(2)} · lift −${tD(p.up,'K')} · +${(unlockFrac*100).toFixed(1)}% IT`
+    : `no compressor at design day · nothing to unlock`;
+  // Unlocked IT for Colos = (peak PUE − new peak PUE) ÷ 2 × IT MW
+  const coloMW=(pkT-pkI)/2*itMW;
+  $('colo').innerHTML=`+${coloMW.toFixed(2)} <span class="k-unit">MW IT</span>`;
+  $('colo_sub').textContent = coloMW>1e-6
+    ? `(peak PUE ${pkT.toFixed(3)} − ${pkI.toFixed(3)}) ÷ 2 × ${itMW} MW IT`
+    : `no peak-PUE change · nothing to unlock`;
+
+  runSanity();   // keep the single-hour breakdown in sync with cascade / FWS / DC size / units
+
+  // ---- charts (guarded so a library failure can't take down the numbers) ----
+  if(!chM) return;
+  try{
+    const C=themeColors();
+    const mUnit = S.units==='us'?'gal':'metric tons';
+    const conv = S.units==='us'?(L=>L*0.264172):(L=>L/1000);
+    [chM,chMode,chAmb,chKw,ch87[1],ch87[2],ch87[3],chQD,chQM,chQY1,chQY2].filter(Boolean).forEach(ch=>{
+      for(const ax of ['x','y','y2']){const s=ch.options.scales[ax]; if(!s)continue;
+        if(s.grid && s.grid.display!==false) s.grid.color=C.grid;
+        if(s.ticks) s.ticks.color=C.tick;
+        if(s.title) s.title.color=C.tick;}
+      const tt=ch.options.plugins.tooltip; tt.backgroundColor=C.ttbg; tt.borderColor=C.grid;
+      tt.titleColor=C.text; tt.bodyColor=C.text;
+    });
+    // N20 design-day ambient (24 h) + air-cooled chiller kW/ton under those conditions
+    const dd=n20.designDay, degF=S.units==='us';
+    const hrLabels=dd.map(o=>o.hh+':00');
+    $('dd_tag').textContent=`· N20 design day: ${n20.dateStr} (yr ${n20.year} of 20) · peak ${tA(Math.round(ph.T))} at ${ph.hh}:00`;
+    chAmb.data.labels=hrLabels;
+    chAmb.data.datasets[0].borderColor=C.today; chAmb.data.datasets[1].borderColor=C.water;
+    chAmb.data.datasets[0].data=dd.map(o=>degF?o.T*9/5+32:o.T);
+    chAmb.data.datasets[1].data=dd.map(o=>degF?o.WB*9/5+32:o.WB);
+    chAmb.options.scales.y.title={display:true,text:degF?'°F':'°C',color:C.tick};
+    chAmb.options.plugins.tooltip.callbacks.label=c=>` ${c.dataset.label}: ${c.raw.toFixed(1)} ${degF?'°F':'°C'}`;
+    chAmb.update();
+    chKw.data.labels=hrLabels;
+    chKw.data.datasets[0].borderColor=C.today; chKw.data.datasets[1].borderColor=C.water;
+    chKw.data.datasets[0].data=dd.map(o=>TON_KW/copAt(o,p.FWS,p));       // kW/ton at today's FWS
+    chKw.data.datasets[1].data=dd.map(o=>TON_KW/copAt(o,p.FWS+p.up,p));  // ...and at IceBrick FWS
+    chKw.options.scales.y.title={display:true,text:'kW/ton',color:C.tick};
+    chKw.options.plugins.tooltip.callbacks.label=c=>` ${c.dataset.label}: ${c.raw.toFixed(2)} kW/ton`;
+    chKw.update();
+    // monthly
+    chM.data.datasets[0].backgroundColor=C.today; chM.data.datasets[1].backgroundColor=C.water;
+    chM.data.datasets[0].data=today.monthly.map(conv);
+    chM.data.datasets[1].data=ice.monthly.map(conv);
+    chM.options.scales.y.title={display:true,text:mUnit,color:C.tick};
+    chM.options.scales.y.ticks.callback=v=>Number.isInteger(v)?NF.format(v):'';
+    chM.options.plugins.tooltip.callbacks.label=c=>` ${c.dataset.label}: ${NF.format(Math.round(c.raw))} ${mUnit}`;
+    chM.update();
+    // mode
+    chMode.data.datasets[0].backgroundColor=C.dry; chMode.data.datasets[1].backgroundColor=C.water;
+    chMode.data.datasets[2].backgroundColor=C.chiller;
+    chMode.data.datasets[0].data=[today.dry,ice.dry];
+    chMode.data.datasets[1].data=[today.adia,ice.adia];
+    chMode.data.datasets[2].data=[today.chil,ice.chil];
+    chMode.update();
+    // 8,760-hour cascade charts (with ambient overlay) — refill, and show only the selected cascade's chart
+    fill8760();
+    for(const c of [1,2,3]){const blk=$('c87blk_'+c); if(blk)blk.style.display=(c===p.cascade)?'':'none';}
+    if(ch87[p.cascade])try{ch87[p.cascade].resize();}catch(e){}
+    if(PUEinit) updatePUE();   // keep functionality-1 view in sync with theme/units
+    $('errbar').style.display='none';
+  }catch(e){ showErr(e.message||String(e)); }
+}
+
+// ---------- FUNCTIONALITY 1: IceBrick for PUE optimization (night charging) ----------
+const CHG_S=23, CHG_E=10;         // charge window 23:00–10:00; discharge only after 10:00 (until 23:00)
+const CHG_LOSS=1.08;              // storage round-trip loss factor
+const CHG_DT=5;                   // charging evaporator runs 5 K below the normal FWS evap point (colder medium)
+const DIS_F=0.5;                  // IceBrick charging is capped at HALF the chiller design capacity;
+                                  // charge & discharge are then water-filled to ONE flat facility level per day
+const isChg=hh=>(hh>=CHG_S||hh<CHG_E);
+const chargeCOP=(o,FWS,p)=>copAt(o,FWS-CHG_DT,p);
+let chQD=null,chQM=null,chQY1=null,chQY2=null,PUEinit=false,QDMODE='cool';
+function pueParams(){const p=readParams(); p.cascade=+$('pcascade').value;
+  p.FWS=+$('pfws').value; p.cduap=+$('pcduap').value; return p;}
+// year-long storage simulation on the typical year — also returns hourly 8,760 series
+function chillCapTh(p){                             // design chiller capacity (thermal) at the N20 day, baseline
+  const Q=p.IT_kW*p.hc, FWS=p.FWS;
+  return Math.max(...weatherN20('mci').designDay.map(o=>Q*split(o,FWS,p).fChill));
+}
+// two-sided water-filling: pick ONE flat level L per day for the cooling electric draw. In the charge window
+// (23:00–10:00) charging fills the valleys UP to L (capped at half chiller capacity); in the discharge window
+// (10:00–23:00) the storage shaves the compressor peaks DOWN to the same L. L is solved so the energy banked
+// (× round-trip loss) exactly covers the energy shaved — the flattest facility profile the windows and cap allow.
+function levelDay(dayH,FWS,p,perHMax){
+  const Q=p.IT_kW*p.hc;
+  const trimEl=dayH.map(o=>Q*split(o,FWS,p).fChill/copAt(o,FWS,p));
+  const cop=dayH.map(o=>copAt(o,FWS,p));
+  const isC=dayH.map(o=>isChg(o.hh));
+  const cchg=dayH.map(o=>chargeCOP(o,FWS,p));
+  const capEl=cchg.map(c=>perHMax/c);
+  const chargedAt=L=>trimEl.reduce((s,t,i)=>s+(isC[i]?Math.min(Math.max(0,L-t),capEl[i])*cchg[i]:0),0);
+  const shavedAt =L=>trimEl.reduce((s,t,i)=>s+(!isC[i]?Math.max(0,t-L)*cop[i]:0),0);
+  let lo=0,hi=Math.max(...trimEl,0)+Math.max(...capEl,0)+1;
+  for(let k=0;k<45;k++){const mid=(lo+hi)/2;
+    if(chargedAt(mid)/CHG_LOSS<shavedAt(mid))lo=mid; else hi=mid;}
+  const L=hi;
+  const chgEl=trimEl.map((t,i)=>isC[i]?Math.min(Math.max(0,L-t),capEl[i]):0);
+  const disEl=trimEl.map((t,i)=>!isC[i]?Math.max(0,t-L):0);
+  return {L,chgEl,disEl,chargedTh:chargedAt(L)};
+}
+function simulateStorage(p){
+  const {hrs}=weather('mci'), Q=p.IT_kW*p.hc, FWS=p.FWS, base0=p.IT_kW+OH_FIX*p.IT_kW;
+  const perHMax=DIS_F*chillCapTh(p);                // charge at HALF the chiller's design capacity, max
+  let elimE=0, chgE=0, nightTrimE=0, storMaxTh=0;
+  const mElim=Array(12).fill(0), mChg=Array(12).fill(0);
+  const baseFac=[],iceFac=[],chgArr=[],disArr=[],mechB=[],mechI=[];
+  for(let d=0;d<365;d++){
+    const day=hrs.slice(d*24,d*24+24);
+    const lc=levelDay(day,FWS,p,perHMax);                         // one flat level for the whole day
+    let dayE=0,cE=0;
+    day.forEach((o,i)=>{
+      const th=Q*split(o,FWS,p).fChill, cop=copAt(o,FWS,p), ce=coolElec(o,FWS,p);
+      const bFac=(base0+ce.aux+ce.chiller)/1000;
+      baseFac.push(bFac); mechB.push(ce.chiller/1000);
+      if(isChg(o.hh)){
+        const cEl=lc.chgEl[i];
+        nightTrimE+=th/cop; cE+=cEl;
+        iceFac.push(bFac+cEl/1000); chgArr.push(cEl/1000); disArr.push(0);
+        mechI.push((ce.chiller+cEl)/1000);                        // trim + charging — all of it is compressor work
+      }else{
+        const avoided=lc.disEl[i];                                // compressor electricity shaved to the level
+        dayE+=avoided;
+        iceFac.push(bFac-avoided/1000); chgArr.push(0); disArr.push(avoided/1000);
+        mechI.push((ce.chiller-avoided)/1000);                    // residual compressor after the storage shave
+      }
+    });
+    elimE+=dayE; chgE+=cE;
+    const m=day[12].m; mElim[m]+=dayE; mChg[m]+=cE;
+    if(lc.chargedTh>storMaxTh)storMaxTh=lc.chargedTh;
+  }
+  return {elimE,chgE,nightTrimE,storMaxTh,chgPkTh:perHMax,mElim,mChg,baseFac,iceFac,chgArr,disArr,mechB,mechI};
+}
+// N20 design day, hour by hour — extended window from 19:00 the day before, so the charging start is visible
+function designDayPUE(p){
+  const n20=weatherN20('mci'), Q=p.IT_kW*p.hc, FWS=p.FWS, base0=p.IT_kW+OH_FIX*p.IT_kW;
+  const dd=n20.designDay, ext=n20.dayExt;
+  const perHMax=DIS_F*chillCapTh(p);
+  // one flat level solved over the EXTENDED window, so the chart is level from 19:00 −1d straight through
+  const lc=levelDay(ext,FWS,p,perHMax);
+  const chgTh=lc.chargedTh;
+  const base=[],ice=[],chg=[],dis=[],amb=[],labels=[],baseC=[],iceC=[];
+  ext.forEach((o,i)=>{
+    const th=Q*split(o,FWS,p).fChill, cop=copAt(o,FWS,p), ce=coolElec(o,FWS,p);
+    const b=(base0+ce.aux+ce.chiller)/1000; base.push(b);
+    baseC.push(ce.chiller/1000);                    // cooling-only view: chiller compressor electric, baseline
+    if(isChg(o.hh)){const cEl=lc.chgEl[i];
+      ice.push(b+cEl/1000); chg.push(cEl/1000); dis.push(0);
+      iceC.push((ce.chiller+cEl)/1000);}            // charge window: chiller trim + IceBrick charging
+    else{const av=lc.disEl[i];
+      ice.push(b-av/1000); chg.push(0); dis.push(av/1000);
+      iceC.push((ce.chiller-av)/1000);}             // discharge window: compressor shaved to the level
+    amb.push(o.T);
+    labels.push(i<ext.length-24 ? o.hh+':00 −1d' : o.hh+':00');
+  });
+  const itMW=p.IT_kW/1000;
+  const pkT=Math.max(...base)/itMW;                 // peak PUE read off the actual curves, so KPIs match the chart
+  const pkI=Math.max(...ice)/itMW;
+  return {base,ice,chg,dis,amb,labels,baseC,iceC,chgTh,pkT,pkI,n20};
+}
+function pueColors(){const C=themeColors(),L=S.theme==='light';
+  return {fac:C.chiller, chgB:L?'#1d4ed8':'#3b82f6', disB:L?'#0284c7':'#7dd3fc', amb:C.today,
+          mech:L?'#111111':'#e8eef4'};}   // "black" — flips to white in dark mode for legibility
+function initPUE(){
+  if(PUEinit)return; PUEinit=true;
+  if(typeof Chart!=='undefined'){
+    const lineDS=(lb,c,w)=>({label:lb,data:[],borderColor:c,backgroundColor:'transparent',
+      tension:.3,pointRadius:0,borderWidth:w||2});
+    const mwTt=()=>({...tooltipCfg(),callbacks:{
+      label:c=>c.dataset.yAxisID==='y2'?` ${c.dataset.label}: ${c.raw.toFixed(1)} ${S.units==='us'?'°F':'°C'}`
+                                       :` ${c.dataset.label}: ${c.raw.toFixed(2)} MW`}});
+    chQD=new Chart($('qDay'),{type:'line',data:{labels:[],datasets:[
+        lineDS('Facility · with IceBrick','#ef6b6b',2.2),
+        {...lineDS('Facility · without IceBrick','#ef6b6b',1.3),borderDash:[6,4]},
+        {...lineDS('IceBrick charging','#3b82f6',1),fill:'origin'},
+        {...lineDS('IceBrick discharging','#7dd3fc',1),fill:'origin'},
+        {...lineDS('Dry-bulb','#f5a623',1.5),yAxisID:'y2'}]},
+      options:{responsive:true,maintainAspectRatio:false,animation:false,
+        interaction:{intersect:false,mode:'index'},
+        plugins:{legend:{display:false},tooltip:mwTt()},
+        scales:{x:{grid:{display:false},ticks:{color:TICK,maxRotation:0,autoSkip:true,maxTicksLimit:15}},
+          y:{grid:{color:GRID},ticks:{color:TICK},beginAtZero:true,title:{display:true,text:'MW electric',color:TICK}},
+          y2:{position:'right',grid:{display:false},ticks:{color:TICK},title:{display:true,text:'°C ambient',color:TICK}}}}});
+    // two 8,760-hour facility charts — first WITHOUT IceBrick, second WITH
+    const HRS=[...Array(8760).keys()];
+    const mk8760=(cv,dss)=>new Chart($(cv),{type:'line',data:{labels:HRS,datasets:dss},
+      options:{responsive:true,maintainAspectRatio:false,animation:false,normalized:true,
+        interaction:{intersect:false,mode:'index'},
+        plugins:{legend:{display:false},zoom:zoomOpts(),tooltip:{...mwTt(),callbacks:{
+          title:ttTitle87,...mwTt().callbacks}}},
+        scales:{x:{grid:{display:false},ticks:{color:TICK,maxRotation:0,autoSkip:true,maxTicksLimit:13,
+            callback:v=>MONTHS[mOf(+v)]}},
+          y:{grid:{color:GRID},ticks:{color:TICK},beginAtZero:true,title:{display:true,text:'MW electric',color:TICK}},
+          y2:{position:'right',grid:{display:false},ticks:{color:TICK},title:{display:true,text:'°C ambient',color:TICK}}}}});
+    // layering via order: facility (0) on top, ambient (1) behind it, storage fills (2) at the back —
+    // so the baseline's 1-hour chiller spikes stay visible OVER the dense orange ambient band
+    chQY1=mk8760('qYr1',[{...lineDS('Facility · without IceBrick','#ef6b6b',1.4),order:0},
+      {...lineDS('Dry-bulb','#f5a623',0.9),yAxisID:'y2',order:1},
+      {...lineDS('Mechanical cooling','#111111',1.1),order:0}]);
+    chQY2=mk8760('qYr2',[{...lineDS('Facility · with IceBrick','#ef6b6b',1.4),order:0},
+      {...lineDS('IceBrick charging','#3b82f6',1),fill:'origin',order:2},
+      {...lineDS('IceBrick discharging','#7dd3fc',1),fill:'origin',order:2},
+      {...lineDS('Dry-bulb','#f5a623',0.9),yAxisID:'y2',order:1},
+      {...lineDS('Mechanical cooling','#111111',1.1),order:0}]);
+    $('qYr1').addEventListener('dblclick',()=>chQY1&&chQY1.resetZoom&&chQY1.resetZoom());
+    $('qYr2').addEventListener('dblclick',()=>chQY2&&chQY2.resetZoom&&chQY2.resetZoom());
+    chQM=new Chart($('qMonth'),{type:'bar',data:{labels:MONTHS,datasets:[
+        {label:'Daytime compressor avoided',data:[],backgroundColor:'#7dd3fc',borderRadius:3},
+        {label:'Night charging',data:[],backgroundColor:'#3b82f6',borderRadius:3}]},
+      options:{...baseOpts(' '),plugins:{legend:{display:false},tooltip:{...tooltipCfg(),callbacks:{
+        label:c=>` ${c.dataset.label}: ${fmtInt(Math.round(c.raw))} MWh`}}}}});
+  }
+  ['pcascade','pfws','pcduap'].forEach(id=>$(id).addEventListener('input',updatePUE));
+  document.querySelectorAll('#qdmode button').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('#qdmode button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); QDMODE=b.dataset.m; updatePUE();
+  }));
+  updatePUE();
+}
+function updatePUE(){
+  if(!PUEinit)return;
+  const p=pueParams(), K=pueColors();
+  const st=simulateStorage(p), ddp=designDayPUE(p);
+  const itMW=p.IT_kW/1000, degF=S.units==='us', cvT=t=>degF?t*9/5+32:t;
+  const storTh=Math.max(st.storMaxTh, ddp.chgTh);
+  // slider labels
+  $('pfws_v').textContent=tA1(p.FWS);
+  $('pcduap_v').textContent=tD1(p.cduap);
+  // KPIs
+  $('q_pue_t').textContent=ddp.pkT.toFixed(3); $('q_pue_i').textContent=ddp.pkI.toFixed(3);
+  $('q_pue_sub').textContent=`N20 design day ${ddp.n20.dateStr} (yr ${ddp.n20.year}/20) · peak ${tA1(ddp.n20.peak)} · FWS ${tA1(p.FWS)} · CDU ${tA1(p.FWS+p.cduap)}`;
+  // annual peak PUE — hottest facility hour of the 8,760-hr typical year, before/after IceBrick
+  const maxB=Math.max(...st.baseFac), maxI=Math.max(...st.iceFac);
+  const aPkT=maxB/itMW, aPkI=maxI/itMW;
+  $('q_apue_t').textContent=aPkT.toFixed(3); $('q_apue_i').textContent=aPkI.toFixed(3);
+  $('q_apue_sub').textContent=`worst hour of the 8,760-hr typical year · Δ ${(aPkT-aPkI).toFixed(3)}`;
+  // max facility demand across the typical year, MW
+  $('q_mfac_t').textContent=maxB.toFixed(1)+' MW'; $('q_mfac_i').textContent=maxI.toFixed(1)+' MW';
+  $('q_mfac_sub').textContent=`Δ ${(maxB-maxI).toFixed(1)} MW released at the annual peak · N20 day: ${(itMW*ddp.pkT).toFixed(1)} → ${(itMW*ddp.pkI).toFixed(1)} MW`;
+  $('q_fac_t').textContent=(itMW*ddp.pkT).toFixed(1)+' MW'; $('q_fac_i').textContent=(itMW*ddp.pkI).toFixed(1)+' MW';
+  $('q_fac_sub').textContent=`load-leveled: day and night draw now nearly flat`;
+  const unl=itMW*(ddp.pkT/ddp.pkI-1);
+  $('q_unlock').innerHTML=`+${unl.toFixed(2)} <span class="k-unit">MW IT</span>`;
+  $('q_unlock_sub').textContent=`IT × (peak PUE ${ddp.pkT.toFixed(3)} ÷ ${ddp.pkI.toFixed(3)}) − IT`;
+  $('q_elim').innerHTML=`${fmtInt(Math.round(st.elimE/1000))} <span class="k-unit">MWh/yr</span>`;
+  $('q_elim_sub').textContent=`compressor peaks shaved down to each day's flat level`;
+  const net=st.chgE-st.elimE;
+  $('q_chg').innerHTML=`${fmtInt(Math.round(st.chgE/1000))} <span class="k-unit">MWh/yr</span>`;
+  $('q_chg_sub').textContent=`net ${net>=0?'+':''}${fmtInt(Math.round(net/1000))} MWh/yr vs avoided — at night ambient, off-peak tariffs`;
+  $('q_stor').innerHTML=`${fmtInt(Math.round(storTh/TON_KW))} <span class="k-unit">ton-h</span>`;
+  $('q_stor_sub').textContent=`= ${(storTh/1000).toFixed(1)} MWh thermal · worst charge day incl. loss · night charge ≈ ${fmtInt(Math.round(st.chgPkTh/TON_KW))} RT (half chiller capacity)`;
+  $('q_dd_tag').textContent=`· ${ddp.n20.dateStr} (yr ${ddp.n20.year} of 20) · cascade ${p.cascade} · from 19:00 the day before`;
+  // charts
+  if(chQD){
+    const cool=QDMODE==='cool';
+    chQD.data.labels=ddp.labels;
+    chQD.data.datasets[0].data=cool?ddp.iceC:ddp.ice;  chQD.data.datasets[0].borderColor=K.fac;
+    chQD.data.datasets[0].label=(cool?'Cooling electric':'Facility')+' · with IceBrick';
+    chQD.data.datasets[1].data=cool?ddp.baseC:ddp.base; chQD.data.datasets[1].borderColor=K.mech;
+    chQD.data.datasets[1].label=cool?'Chillers capacity before IceBrick':'Facility · without IceBrick';
+    chQD.options.scales.y.title.text=cool?'MW electric · chillers + IceBrick':'MW electric · full facility';
+    chQD.data.datasets[2].data=ddp.chg;  chQD.data.datasets[2].borderColor=K.chgB; chQD.data.datasets[2].backgroundColor=K.chgB;
+    chQD.data.datasets[3].data=ddp.dis;  chQD.data.datasets[3].borderColor=K.disB; chQD.data.datasets[3].backgroundColor=K.disB;
+    chQD.data.datasets[4].data=ddp.amb.map(cvT);  chQD.data.datasets[4].borderColor=K.amb;
+    chQD.options.scales.y2.title.text=(degF?'°F':'°C')+' ambient';
+    chQD.update();
+    chQY1.data.datasets[0].data=st.baseFac; chQY1.data.datasets[0].borderColor=K.fac;
+    chQY1.data.datasets[1].data=weather('mci').hrs.map(o=>cvT(o.T)); chQY1.data.datasets[1].borderColor=K.amb;
+    chQY1.data.datasets[2].data=st.mechB; chQY1.data.datasets[2].borderColor=K.mech;
+    chQY1.options.scales.y2.title.text=(degF?'°F':'°C')+' ambient';
+    chQY1.update();
+    chQY2.data.datasets[0].data=st.iceFac; chQY2.data.datasets[0].borderColor=K.fac;
+    chQY2.data.datasets[1].data=st.chgArr; chQY2.data.datasets[1].borderColor=K.chgB; chQY2.data.datasets[1].backgroundColor=K.chgB;
+    chQY2.data.datasets[2].data=st.disArr; chQY2.data.datasets[2].borderColor=K.disB; chQY2.data.datasets[2].backgroundColor=K.disB;
+    chQY2.data.datasets[3].data=weather('mci').hrs.map(o=>cvT(o.T)); chQY2.data.datasets[3].borderColor=K.amb;
+    chQY2.data.datasets[4].data=st.mechI; chQY2.data.datasets[4].borderColor=K.mech;
+    chQY2.options.scales.y2.title.text=(degF?'°F':'°C')+' ambient';
+    chQY2.update();
+    chQM.data.datasets[0].data=st.mElim.map(x=>x/1000); chQM.data.datasets[0].backgroundColor=K.disB;
+    chQM.data.datasets[1].data=st.mChg.map(x=>x/1000);  chQM.data.datasets[1].backgroundColor=K.chgB;
+    chQM.options.scales.y.title={display:true,text:'MWh',color:TICK};
+    chQM.update();
+  }
+  $('q_month_note').textContent=`Annual: ${fmtInt(Math.round(st.elimE/1000))} MWh of daytime compressor avoided (half of each trim hour), replaced by `+
+    `${fmtInt(Math.round(st.chgE/1000))} MWh of night charging (round-trip loss + deeper evaporator, offset by the cooler night ambient).`;
+}
+// ---------- view navigation ----------
+function showView(v){
+  for(const id of ['view_landing','view_atm','view_pue'])
+    $(id).style.display=(id==='view_'+v)?'':'none';
+  if(v==='pue') initPUE();
+  if(typeof Chart!=='undefined') requestAnimationFrame(()=>{
+    [chM,chMode,chAmb,chKw,ch87[1],ch87[2],ch87[3],chQD,chQM,chQY1,chQY2].filter(Boolean).forEach(c=>{try{c.resize();}catch(e){}});
+  });
+  window.scrollTo(0,0);
+}
+
+// ---------- wire up ----------
+function buildHubSelect(){
+  const sel=$('hub');
+  for(const k in HUBS){const o=document.createElement('option');o.value=k;o.textContent=HUBS[k].name;sel.appendChild(o);}
+  sel.value='mci'; // Kansas City — the only site in this study
+}
+['hub','it','fws','cduap','cascade','uplift'].forEach(id=>{
+  document.addEventListener('DOMContentLoaded',()=>$(id).addEventListener('input',update));
+});
+['scdb','scwb'].forEach(id=>{
+  document.addEventListener('DOMContentLoaded',()=>$(id).addEventListener('input',runSanity));
+});
+document.addEventListener('DOMContentLoaded',()=>{
+  buildHubSelect(); initCharts(); init8760();
+  document.querySelectorAll('#units button,#units2 button').forEach(b=>b.addEventListener('click',()=>{
+    S.units=b.dataset.u;
+    document.querySelectorAll('#units button,#units2 button').forEach(x=>x.classList.toggle('on',x.dataset.u===S.units));
+    update();
+  }));
+  document.querySelectorAll('#sc8760 button').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('#sc8760 button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); S8760=b.dataset.s; fill8760();
+  }));
+  $('theme').addEventListener('click',()=>applyTheme(S.theme==='dark'?'light':'dark'));
+  $('theme2').addEventListener('click',()=>applyTheme(S.theme==='dark'?'light':'dark'));
+  // landing chooser + back buttons
+  $('go_pue').addEventListener('click',()=>showView('pue'));
+  $('go_atm').addEventListener('click',()=>showView('atm'));
+  document.querySelectorAll('.backbtn').forEach(b=>b.addEventListener('click',()=>showView('landing')));
+  applyTheme('light');
+});
+</script>
+</body>
+</html>
